@@ -8,6 +8,8 @@
     "dev": "node --watch src/server.js",
     "prisma:migrate": "npx prisma migrate dev",
     "owner:create": "node prisma/create-owner.js",
+    "owner:setup-mfa": "node prisma/setup-owner-mfa.js",
+    "owner:recover": "node prisma/recover-owner.js",
     "test": "vitest run"
   },
   "dependencies": {

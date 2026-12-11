@@ -13,6 +13,8 @@ export default function Landing() {
   const [username, setUsername] = useState('');
   const [memberCode, setMemberCode] = useState('');
   const [password, setPassword] = useState('');
+  const [challengeToken, setChallengeToken] = useState('');
+  const [authCode, setAuthCode] = useState('');
   const [error, setError] = useState('');
   const [shake, setShake] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -46,8 +48,15 @@ export default function Landing() {
     setError('');
     setLoading(true);
     try {
-      const res = await authApi.adminLogin({ username, password });
-      login(res.data.token, res.data.admin);
+      if (!challengeToken) {
+        const res = await authApi.adminLogin({ username, password });
+        setChallengeToken(res.data.challengeToken);
+        setPassword('');
+        return;
+      }
+      const factor = /^\d{6}$/.test(authCode) ? { code: authCode } : { backupCode: authCode };
+      const res = await authApi.adminLoginVerify({ challengeToken, ...factor });
+      login(null, res.data.admin, res.data.csrfToken);
       setSuccess(true);
       setTimeout(() => navigate(res.data.admin.mustChangePassword ? '/owner/change-password' : '/admin/dashboard'), 450);
     } catch (err) {
@@ -88,7 +97,7 @@ export default function Landing() {
 
       <main style={{ position: 'relative', zIndex: 1, width: '100%', maxWidth: 680 }}>
         <header style={{ textAlign: 'center', marginBottom: 32 }}>
-          <h1 style={{ fontSize: 'clamp(3rem, 8vw, 4.5rem)', letterSpacing: '0.08em' }}>
+          <h1 className="landing-wordmark" style={{ fontSize: 'clamp(3rem, 8vw, 4.5rem)', letterSpacing: '0.08em' }}>
             {typedName || '\u00A0'}
           </h1>
           <p style={{ color: 'var(--text-secondary)', letterSpacing: '0.18em', fontSize: '0.85rem', marginTop: 4 }}>
@@ -111,6 +120,8 @@ export default function Landing() {
               onClick={() => {
                 setError('');
                 setPassword('');
+                setChallengeToken('');
+                setAuthCode('');
                 setPortal('trainer');
               }}
             >
@@ -160,6 +171,8 @@ export default function Landing() {
                 onClick={() => {
                   setPortal(null);
                   setError('');
+                  setChallengeToken('');
+                  setAuthCode('');
                 }}
               >
                 ← Back
@@ -173,9 +186,22 @@ export default function Landing() {
               </div>
             ) : (
               <form onSubmit={portal === 'trainer' ? handleTrainerSubmit : handleMemberSubmit}>
-                {portal === 'trainer' ? (
+                {portal === 'trainer' && challengeToken ? (
                   <Input
-                    label="Username"
+                    label="Authenticator or backup code"
+                    inputMode="text"
+                    autoComplete="one-time-code"
+                    value={authCode}
+                    onChange={(e) => setAuthCode(e.target.value.trim().slice(0, 32))}
+                    minLength={6}
+                    maxLength={32}
+                    required
+                  />
+                ) : portal === 'trainer' ? (
+                  <Input
+                    label="Email"
+                    type="email"
+                    autoComplete="username"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
                     required
@@ -188,16 +214,16 @@ export default function Landing() {
                     required
                   />
                 )}
-                <Input
+                {!(portal === 'trainer' && challengeToken) && <Input
                   label="Password"
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   error={error}
                   required
-                />
-                <Button variant="primary" type="submit" style={{ width: '100%' }} disabled={loading}>
-                  {loading ? 'Signing in...' : 'Sign In'}
+                />}
+                <Button variant="primary" type="submit" style={{ width: '100%' }} disabled={loading || (portal === 'trainer' && challengeToken && authCode.length < 6)}>
+                  {loading ? 'Signing in...' : portal === 'trainer' && challengeToken ? 'Verify code' : 'Sign In'}
                 </Button>
               </form>
             )}

@@ -1,4 +1,4 @@
-﻿-- Expand legacy admin rows to support owner provisioned trainers.
+-- Expand legacy admin rows to support owner provisioned trainers.
 ALTER TABLE "admins" ALTER COLUMN "username" DROP NOT NULL;
 ALTER TABLE "admins" ALTER COLUMN "password_hash" DROP NOT NULL;
 ALTER TABLE "admins" ADD COLUMN "full_name" VARCHAR(100);

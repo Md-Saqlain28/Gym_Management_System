@@ -1,8 +1,8 @@
 const { z } = require('zod');
 
 const adminLoginSchema = z.object({
-  username: z.string().trim().min(1),
-  password: z.string().min(1),
+  username: z.string().trim().min(1).max(150),
+  password: z.string().min(1).max(200),
 });
 
 const memberVerifySchema = z.object({

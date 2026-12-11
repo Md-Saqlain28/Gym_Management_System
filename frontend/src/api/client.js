@@ -4,6 +4,7 @@ const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 
 const client = axios.create({
   baseURL: API_URL,
+  withCredentials: true,
 });
 
 client.interceptors.request.use((config) => {
@@ -11,6 +12,8 @@ client.interceptors.request.use((config) => {
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
+  const csrf = localStorage.getItem('csrfToken');
+  if (csrf) config.headers['X-Ironlog-CSRF'] = csrf;
   return config;
 });
 
@@ -22,7 +25,11 @@ export function formatIstDate(dateInput) {
 
 export const authApi = {
   adminLogin: (data) => client.post('/auth/admin/login', data),
+  adminLoginVerify: (data) => client.post('/auth/admin/login/verify', data),
   changeAdminPassword: (data) => client.post('/auth/admin/change-password', data),
+  adminLogout: (config) => client.post('/auth/admin/logout', {}, config),
+  adminSessions: () => client.get('/auth/admin/sessions'),
+  revokeAdminSession: (id) => client.post(`/auth/admin/sessions/${id}/revoke`),
   memberVerify: (data) => client.post('/auth/member/verify', data),
   memberSetupPassword: (data) => client.post('/auth/member/setup-password', data),
   memberLogin: (data) => client.post('/auth/member/login', data),

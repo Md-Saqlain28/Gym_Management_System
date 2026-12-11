@@ -7,12 +7,13 @@ dotenv.config();
 
 const app = require('../../src/app');
 const prisma = require('../../src/config/db');
+const { createAdminSession, adminRequestHeaders } = require('../helpers/adminSession');
 
 const ACTIVE_CODE = 'TEST_ATT_ACTIVE';
 const EXPIRED_CODE = 'TEST_ATT_EXPIRED';
 
 describe('Phase 4: Manual Attendance', () => {
-  let adminToken;
+  let adminSession;
   let activeMemberToken;
   let expiredMemberToken;
   let activeMemberId;
@@ -70,13 +71,7 @@ describe('Phase 4: Manual Attendance', () => {
     });
     expiredMemberId = expiredMember.id;
 
-    const adminRes = await request(app)
-      .post('/api/auth/admin/login')
-      .send({
-        username: process.env.ADMIN_USERNAME || 'admin',
-        password: process.env.ADMIN_PASSWORD || 'admin1234',
-      });
-    adminToken = adminRes.body.token;
+    adminSession = await createAdminSession({ prisma, request, app, email: 'phase4-admin-test@ironlog.invalid' });
 
     const activeRes = await request(app)
       .post('/api/auth/member/login')
@@ -97,6 +92,7 @@ describe('Phase 4: Manual Attendance', () => {
         await prisma.member.deleteMany({ where: { id } });
       }
     }
+    if (adminSession) await prisma.admin.deleteMany({ where: { id: adminSession.admin.id } });
     await prisma.$disconnect();
   });
 
@@ -122,7 +118,7 @@ describe('Phase 4: Manual Attendance', () => {
   it('shows checked-in member in admin live attendance', async () => {
     const res = await request(app)
       .get('/api/admin/attendance/live')
-      .set('Authorization', `Bearer ${adminToken}`);
+      .set(adminRequestHeaders(adminSession));
     expect(res.status).toBe(200);
     expect(res.body.live.some((r) => r.memberCode === ACTIVE_CODE)).toBe(true);
   });
@@ -143,13 +139,13 @@ describe('Phase 4: Manual Attendance', () => {
   it('allows admin to manually check in and check out a member', async () => {
     const inRes = await request(app)
       .post('/api/admin/attendance/check-in')
-      .set('Authorization', `Bearer ${adminToken}`)
+      .set(adminRequestHeaders(adminSession))
       .send({ member_code: ACTIVE_CODE });
     expect(inRes.status).toBe(201);
 
     const outRes = await request(app)
       .post('/api/admin/attendance/check-out')
-      .set('Authorization', `Bearer ${adminToken}`)
+      .set(adminRequestHeaders(adminSession))
       .send({ member_code: ACTIVE_CODE });
     expect(outRes.status).toBe(200);
   });

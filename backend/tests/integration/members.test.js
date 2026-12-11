@@ -6,13 +6,14 @@ dotenv.config();
 
 const app = require('../../src/app');
 const prisma = require('../../src/config/db');
+const { createAdminSession, adminRequestHeaders } = require('../helpers/adminSession');
 
 const TEST_CODE = 'TEST_M_001';
 const TEST_RECEIPT_1 = 'REC_TEST_001';
 const TEST_RECEIPT_2 = 'REC_TEST_002';
 
 describe('Phase 3: Admin Members & Memberships', () => {
-  let adminToken;
+  let adminSession;
   let createdMemberId;
 
   beforeAll(async () => {
@@ -25,13 +26,7 @@ describe('Phase 3: Admin Members & Memberships', () => {
       where: { receiptNo: { in: [TEST_RECEIPT_1, TEST_RECEIPT_2] } },
     });
 
-    const loginRes = await request(app)
-      .post('/api/auth/admin/login')
-      .send({
-        username: process.env.ADMIN_USERNAME || 'admin',
-        password: process.env.ADMIN_PASSWORD || 'admin1234',
-      });
-    adminToken = loginRes.body.token;
+    adminSession = await createAdminSession({ prisma, request, app, email: 'phase3-admin-test@ironlog.invalid' });
   });
 
   afterAll(async () => {
@@ -39,13 +34,14 @@ describe('Phase 3: Admin Members & Memberships', () => {
       await prisma.membership.deleteMany({ where: { memberId: createdMemberId } });
       await prisma.member.deleteMany({ where: { id: createdMemberId } });
     }
+    if (adminSession) await prisma.admin.deleteMany({ where: { id: adminSession.admin.id } });
     await prisma.$disconnect();
   });
 
   it('creates a member and first membership in one transaction', async () => {
     const res = await request(app)
       .post('/api/admin/members')
-      .set('Authorization', `Bearer ${adminToken}`)
+      .set(adminRequestHeaders(adminSession))
       .send({
         member_code: TEST_CODE,
         name: 'Rahul Sharma',
@@ -69,7 +65,7 @@ describe('Phase 3: Admin Members & Memberships', () => {
   it('rejects duplicate member_code or receipt_no with 409', async () => {
     const res = await request(app)
       .post('/api/admin/members')
-      .set('Authorization', `Bearer ${adminToken}`)
+      .set(adminRequestHeaders(adminSession))
       .send({
         member_code: TEST_CODE,
         name: 'Duplicate',
@@ -86,7 +82,7 @@ describe('Phase 3: Admin Members & Memberships', () => {
   it('lists and searches members with counts', async () => {
     const res = await request(app)
       .get(`/api/admin/members?search=${TEST_CODE}`)
-      .set('Authorization', `Bearer ${adminToken}`);
+      .set(adminRequestHeaders(adminSession));
 
     expect(res.status).toBe(200);
     expect(res.body.members.length).toBe(1);
@@ -97,7 +93,7 @@ describe('Phase 3: Admin Members & Memberships', () => {
   it('gets member detail with memberships and attendance', async () => {
     const res = await request(app)
       .get(`/api/admin/members/${createdMemberId}`)
-      .set('Authorization', `Bearer ${adminToken}`);
+      .set(adminRequestHeaders(adminSession));
 
     expect(res.status).toBe(200);
     expect(res.body.memberCode).toBe(TEST_CODE);
@@ -108,7 +104,7 @@ describe('Phase 3: Admin Members & Memberships', () => {
   it('updates member profile fields', async () => {
     const res = await request(app)
       .put(`/api/admin/members/${createdMemberId}`)
-      .set('Authorization', `Bearer ${adminToken}`)
+      .set(adminRequestHeaders(adminSession))
       .send({ name: 'Rahul S.', age: 27 });
 
     expect(res.status).toBe(200);
@@ -119,7 +115,7 @@ describe('Phase 3: Admin Members & Memberships', () => {
   it('extends an active membership starting the day after current endDate', async () => {
     const res = await request(app)
       .post(`/api/admin/members/${createdMemberId}/memberships`)
-      .set('Authorization', `Bearer ${adminToken}`)
+      .set(adminRequestHeaders(adminSession))
       .send({
         receipt_no: TEST_RECEIPT_2,
         plan_name: 'monthly',

@@ -1,4 +1,5 @@
 import { createContext, useContext, useState } from 'react';
+import { authApi } from '../api/client';
 
 const AuthContext = createContext(null);
 
@@ -8,8 +9,11 @@ export function AuthProvider({ children }) {
     return saved ? JSON.parse(saved) : null;
   });
 
-  const login = (token, userData) => {
-    localStorage.setItem('token', token);
+  const login = (token, userData, csrfToken = null) => {
+    if (token) localStorage.setItem('token', token);
+    else localStorage.removeItem('token');
+    if (csrfToken) localStorage.setItem('csrfToken', csrfToken);
+    else localStorage.removeItem('csrfToken');
     localStorage.setItem('user', JSON.stringify(userData));
     setUser(userData);
   };
@@ -22,19 +26,22 @@ export function AuthProvider({ children }) {
     });
   };
 
-  const updateSession = (token, changes) => {
-    localStorage.setItem('token', token);
-    updateUser(changes);
-  };
-
   const logout = () => {
+    const currentUser = user;
+    let revoke = Promise.resolve();
+    if (currentUser && currentUser.role !== 'member') {
+      const csrfToken = localStorage.getItem('csrfToken');
+      revoke = authApi.adminLogout({ headers: csrfToken ? { 'X-Ironlog-CSRF': csrfToken } : {} }).catch(() => {});
+    }
     localStorage.removeItem('token');
+    localStorage.removeItem('csrfToken');
     localStorage.removeItem('user');
     setUser(null);
+    return revoke;
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, logout, updateUser, updateSession }}>
+    <AuthContext.Provider value={{ user, login, logout, updateUser }}>
       {children}
     </AuthContext.Provider>
   );

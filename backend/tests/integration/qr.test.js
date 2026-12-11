@@ -8,11 +8,12 @@ dotenv.config();
 
 const app = require('../../src/app');
 const prisma = require('../../src/config/db');
+const { createAdminSession, adminRequestHeaders } = require('../helpers/adminSession');
 
 const TEST_CODE = 'TEST_QR_001';
 
 describe('Phase 6: QR Check-In & Scan', () => {
-  let adminToken;
+  let adminSession;
   let memberToken;
   let memberId;
 
@@ -45,13 +46,7 @@ describe('Phase 6: QR Check-In & Scan', () => {
     });
     memberId = member.id;
 
-    const adminRes = await request(app)
-      .post('/api/auth/admin/login')
-      .send({
-        username: process.env.ADMIN_USERNAME || 'admin',
-        password: process.env.ADMIN_PASSWORD || 'admin1234',
-      });
-    adminToken = adminRes.body.token;
+    adminSession = await createAdminSession({ prisma, request, app, email: 'phase6-admin-test@ironlog.invalid' });
 
     const memRes = await request(app)
       .post('/api/auth/member/login')
@@ -65,26 +60,27 @@ describe('Phase 6: QR Check-In & Scan', () => {
       await prisma.membership.deleteMany({ where: { memberId } });
       await prisma.member.deleteMany({ where: { id: memberId } });
     }
+    if (adminSession) await prisma.admin.deleteMany({ where: { id: adminSession.admin.id } });
     await prisma.$disconnect();
   });
 
   it('toggles check-in and check-out when admin scans static member QR', async () => {
     const qrRes = await request(app)
       .get(`/api/admin/members/${memberId}/qr`)
-      .set('Authorization', `Bearer ${adminToken}`);
+      .set(adminRequestHeaders(adminSession));
     expect(qrRes.status).toBe(200);
     const staticToken = qrRes.body.token;
 
     const scanIn = await request(app)
       .post('/api/attendance/scan')
-      .set('Authorization', `Bearer ${adminToken}`)
+      .set(adminRequestHeaders(adminSession))
       .send({ token: staticToken });
     expect(scanIn.status).toBe(200);
     expect(scanIn.body.action).toBe('check-in');
 
     const scanOut = await request(app)
       .post('/api/attendance/scan')
-      .set('Authorization', `Bearer ${adminToken}`)
+      .set(adminRequestHeaders(adminSession))
       .send({ token: staticToken });
     expect(scanOut.status).toBe(200);
     expect(scanOut.body.action).toBe('check-out');
@@ -93,7 +89,7 @@ describe('Phase 6: QR Check-In & Scan', () => {
   it('allows member to scan fresh entrance QR and rejects old entrance QR', async () => {
     const entRes = await request(app)
       .get('/api/admin/attendance/entrance-qr')
-      .set('Authorization', `Bearer ${adminToken}`);
+      .set(adminRequestHeaders(adminSession));
     expect(entRes.status).toBe(200);
 
     const scanIn = await request(app)
@@ -125,7 +121,7 @@ describe('Phase 6: QR Check-In & Scan', () => {
     const forged = jwt.sign({ type: 'static_member', member_code: TEST_CODE }, 'bad_secret');
     const res = await request(app)
       .post('/api/attendance/scan')
-      .set('Authorization', `Bearer ${adminToken}`)
+      .set(adminRequestHeaders(adminSession))
       .send({ token: forged });
     expect(res.status).toBe(401);
   });

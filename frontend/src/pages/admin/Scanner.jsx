@@ -28,7 +28,7 @@ export default function Scanner() {
 
   return (
     <div>
-      {user?.role === 'admin' && <AdminNav />}
+      {(user?.role === 'admin' || user?.role === 'owner') && <AdminNav />}
       <div className="container" style={{ maxWidth: 520, textAlign: 'center' }}>
         <h2 style={{ marginBottom: '1rem' }}>QR Scanner</h2>
         {result && <p style={{ color: 'var(--success)', fontWeight: 700, marginBottom: '0.75rem' }}>{result}</p>}

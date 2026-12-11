@@ -11,6 +11,7 @@ const app = require('../../src/app');
 const prisma = require('../../src/config/db');
 const authenticate = require('../../src/middleware/auth');
 const requireRole = require('../../src/middleware/requireRole');
+const { createAdminSession, adminRequestHeaders } = require('../helpers/adminSession');
 
 const TEST_MEMBER_CODE = 'TEST_AUTH_001';
 const TEST_MEMBER_NAME = 'Auth Test Member';
@@ -18,16 +19,13 @@ const TEST_MEMBER_MOBILE = '9999900001';
 const TEST_OWNER_EMAIL = 'phase2-auth-owner@ironlog.invalid';
 
 describe('Phase 2: Authentication & Role Separation', () => {
-  let adminToken;
+  let adminSession;
   let memberToken;
 
   beforeAll(async () => {
     await prisma.member.deleteMany({ where: { memberCode: TEST_MEMBER_CODE } });
     await prisma.admin.deleteMany({ where: { email: TEST_OWNER_EMAIL } });
-    await prisma.admin.create({ data: {
-      fullName: 'Auth Test Owner', email: TEST_OWNER_EMAIL, username: TEST_OWNER_EMAIL, mobile: '9999900002',
-      role: 'owner', passwordHash: await bcrypt.hash('auth-test-password', 12), isActive: true,
-    } });
+    adminSession = await createAdminSession({ prisma, request, app, email: TEST_OWNER_EMAIL, role: 'trainer' });
     await prisma.member.create({
       data: {
         memberCode: TEST_MEMBER_CODE,
@@ -50,7 +48,7 @@ describe('Phase 2: Authentication & Role Separation', () => {
         .send({ username: 'nonexistent_admin', password: 'wrong' });
 
       expect(res.status).toBe(401);
-      expect(res.body.error).toBe('Invalid credentials');
+      expect(res.body.error).toBe('Invalid credentials or code');
     });
 
     it('rejects the legacy seeded admin account with a generic error', async () => {
@@ -59,22 +57,19 @@ describe('Phase 2: Authentication & Role Separation', () => {
         .send({ username: process.env.ADMIN_USERNAME || 'admin', password: process.env.ADMIN_PASSWORD || 'admin1234' });
 
       expect(res.status).toBe(401);
-      expect(res.body.error).toBe('Invalid credentials');
+      expect(res.body.error).toBe('Invalid credentials or code');
     });
 
-    it('logs in owner account and returns JWT with role=owner', async () => {
+    it('requires a second factor after the correct trainer password', async () => {
       const res = await request(app)
         .post('/api/auth/admin/login')
-        .send({
-          username: TEST_OWNER_EMAIL,
-          password: 'auth-test-password',
-        });
+        .send({ username: TEST_OWNER_EMAIL, password: 'integration-test-password-91' });
 
       expect(res.status).toBe(200);
-      expect(res.body.token).toBeTruthy();
-      const decoded = jwt.verify(res.body.token, process.env.JWT_SECRET);
-      expect(decoded.role).toBe('owner');
-      adminToken = res.body.token;
+      expect(res.body.requiresCode).toBe(true);
+      expect(res.body.challengeToken).toBeTruthy();
+      expect(res.body.token).toBeUndefined();
+      expect(res.headers['set-cookie']).toBeUndefined();
     });
   });
 
@@ -85,7 +80,7 @@ describe('Phase 2: Authentication & Role Separation', () => {
         .send({ member_code: 'UNKNOWN_999', name: 'Someone' });
 
       expect(res.status).toBe(401);
-      expect(res.body.error).toBe('Invalid credentials');
+      expect(res.body.error).toBe('Invalid credentials or code');
     });
 
     it('refuses mismatched name with same generic error', async () => {
@@ -94,7 +89,7 @@ describe('Phase 2: Authentication & Role Separation', () => {
         .send({ member_code: TEST_MEMBER_CODE, name: 'Wrong Name' });
 
       expect(res.status).toBe(401);
-      expect(res.body.error).toBe('Invalid credentials');
+      expect(res.body.error).toBe('Invalid credentials or code');
     });
 
     it('verifies valid member and stores OTP hash + expiry', async () => {
@@ -183,14 +178,14 @@ describe('Phase 2: Authentication & Role Separation', () => {
     it('blocks admin token from member route with 403', async () => {
       const res = await request(testApp)
         .get('/member-only')
-        .set('Authorization', `Bearer ${adminToken}`);
+        .set('Cookie', adminSession.cookie);
       expect(res.status).toBe(403);
     });
 
     it('allows admin token on admin route and member token on member route', async () => {
       const adminRes = await request(testApp)
         .get('/admin-only')
-        .set('Authorization', `Bearer ${adminToken}`);
+        .set('Cookie', adminSession.cookie);
       expect(adminRes.status).toBe(200);
 
       const memberRes = await request(testApp)

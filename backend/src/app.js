@@ -4,6 +4,8 @@ const helmet = require('helmet');
 const morgan = require('morgan');
 const prisma = require('./config/db');
 const errorHandler = require('./middleware/errorHandler');
+const csrfProtection = require('./middleware/csrf');
+const { noStore } = require('./middleware/securityHeaders');
 const authRoutes = require('./routes/auth');
 const adminMemberRoutes = require('./routes/members');
 const attendanceRoutes = require('./routes/attendance');
@@ -12,6 +14,7 @@ const memberRoutes = require('./routes/member');
 const ownerRoutes = require('./routes/owner');
 
 const app = express();
+if (process.env.NODE_ENV === 'production') app.set('trust proxy', 1);
 
 app.use(helmet());
 app.use(
@@ -22,6 +25,7 @@ app.use(
 );
 app.use(morgan('dev'));
 app.use(express.json());
+app.use(csrfProtection);
 
 app.get('/api/health', async (req, res, next) => {
   try {
@@ -32,11 +36,12 @@ app.get('/api/health', async (req, res, next) => {
   }
 });
 
+app.use('/api/auth/admin', noStore);
 app.use('/api/auth', authRoutes);
-app.use('/api/owner', ownerRoutes);
-app.use('/api/admin/members', adminMemberRoutes);
-app.use('/api/attendance', attendanceRoutes);
-app.use('/api/admin/attendance', adminAttendanceRoutes);
+app.use('/api/owner', noStore, ownerRoutes);
+app.use('/api/admin/members', noStore, adminMemberRoutes);
+app.use('/api/attendance', noStore, attendanceRoutes);
+app.use('/api/admin/attendance', noStore, adminAttendanceRoutes);
 app.use('/api/member', memberRoutes);
 
 app.use((req, res) => {

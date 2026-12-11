@@ -10,16 +10,16 @@ export default function OwnerPasswordChange() {
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const { updateSession } = useAuth();
+  const { logout } = useAuth();
   const navigate = useNavigate();
   const submit = async (event) => {
     event.preventDefault(); setError('');
     if (password !== confirm) { setError('The passwords do not match'); return; }
     setBusy(true);
     try {
-      const { data } = await authApi.changeAdminPassword({ password });
-      updateSession(data.token, { mustChangePassword: false });
-      navigate('/admin/dashboard');
+      await authApi.changeAdminPassword({ password });
+      logout();
+      navigate('/admin/login');
     } catch (err) { setError(err.response?.data?.error || 'Could not update password'); }
     finally { setBusy(false); }
   };

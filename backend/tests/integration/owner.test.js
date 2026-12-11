@@ -1,20 +1,20 @@
-﻿import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
-import bcrypt from 'bcryptjs';
-import jwt from 'jsonwebtoken';
 import { generateSync } from 'otplib';
 import dotenv from 'dotenv';
 
 dotenv.config();
 const app = require('../../src/app');
 const prisma = require('../../src/config/db');
+const { createAdminSession, adminRequestHeaders } = require('../helpers/adminSession');
 const OWNER_EMAIL = 'r5-owner-test@ironlog.invalid';
 const TRAINER_EMAIL = 'r5-trainer-test@ironlog.invalid';
-let ownerToken;
+let ownerSession;
+let trainerSession;
 
 async function inviteTrainer(email = TRAINER_EMAIL) {
   const log = vi.spyOn(console, 'info').mockImplementation(() => {});
-  const response = await request(app).post('/api/owner/trainers').set('Authorization', `Bearer ${ownerToken}`)
+  const response = await request(app).post('/api/owner/trainers').set(adminRequestHeaders(ownerSession))
     .send({ name: 'R5 Test Trainer', email, mobile: '9999900000' });
   const output = log.mock.calls.flat().join(' ');
   log.mockRestore();
@@ -24,24 +24,20 @@ async function inviteTrainer(email = TRAINER_EMAIL) {
 
 describe('CR1 R5 owner bootstrap and trainer invitations', () => {
   beforeAll(async () => {
-    await prisma.admin.deleteMany({ where: { email: { in: [OWNER_EMAIL, TRAINER_EMAIL, 'r5-expired@ironlog.invalid'] } } });
-    const owner = await prisma.admin.create({ data: {
-      fullName: 'R5 Test Owner', email: OWNER_EMAIL, username: OWNER_EMAIL, mobile: '9999900001', role: 'owner',
-      passwordHash: await bcrypt.hash('owner-test-password', 12), isActive: true,
-    } });
-    ownerToken = jwt.sign({ id: owner.id, email: owner.email, role: 'owner' }, process.env.JWT_SECRET);
+    await prisma.admin.deleteMany({ where: { email: { in: [OWNER_EMAIL, TRAINER_EMAIL, 'r5-expired@ironlog.invalid', 'r5-existing-trainer@ironlog.invalid'] } } });
+    ownerSession = await createAdminSession({ prisma, request, app, email: OWNER_EMAIL, role: 'owner' });
+    trainerSession = await createAdminSession({ prisma, request, app, email: 'r5-existing-trainer@ironlog.invalid', role: 'trainer' });
   });
 
   afterAll(async () => {
-    await prisma.admin.deleteMany({ where: { email: { in: [OWNER_EMAIL, TRAINER_EMAIL, 'r5-expired@ironlog.invalid'] } } });
+    await prisma.admin.deleteMany({ where: { email: { in: [OWNER_EMAIL, TRAINER_EMAIL, 'r5-expired@ironlog.invalid', 'r5-existing-trainer@ironlog.invalid'] } } });
     await prisma.$disconnect();
   });
 
   it('requires an owner to invite a trainer and does not expose public account creation', async () => {
     const publicResponse = await request(app).post('/api/owner/trainers').send({ name: 'Nope', email: 'nobody@ironlog.invalid', mobile: '9999900002' });
     expect(publicResponse.status).toBe(401);
-    const trainerToken = jwt.sign({ id: 999, role: 'admin' }, process.env.JWT_SECRET);
-    const trainerResponse = await request(app).post('/api/owner/trainers').set('Authorization', `Bearer ${trainerToken}`)
+    const trainerResponse = await request(app).post('/api/owner/trainers').set(adminRequestHeaders(trainerSession))
       .send({ name: 'Nope', email: 'nobody@ironlog.invalid', mobile: '9999900002' });
     expect(trainerResponse.status).toBe(403);
   });

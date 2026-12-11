@@ -36,7 +36,7 @@ router.post('/scan', authenticate, async (req, res, next) => {
     let targetMemberId;
 
     if (decoded.type === 'static_member') {
-      if (req.user.role !== 'admin' && req.user.memberCode !== decoded.member_code) {
+      if (req.user.role !== 'admin' && req.user.role !== 'owner' && req.user.memberCode !== decoded.member_code) {
         return res.status(403).json({ error: 'Forbidden' });
       }
       const member = await prisma.member.findUnique({
