@@ -47,9 +47,9 @@ export default function Landing() {
     setLoading(true);
     try {
       const res = await authApi.adminLogin({ username, password });
-      login(res.data.token, { ...res.data.admin, role: 'admin' });
+      login(res.data.token, res.data.admin);
       setSuccess(true);
-      setTimeout(() => navigate('/admin/dashboard'), 450);
+      setTimeout(() => navigate(res.data.admin.mustChangePassword ? '/owner/change-password' : '/admin/dashboard'), 450);
     } catch (err) {
       triggerError(err.response?.data?.error || 'Invalid credentials');
     } finally {

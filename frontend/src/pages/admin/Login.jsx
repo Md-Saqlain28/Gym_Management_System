@@ -18,8 +18,8 @@ export default function AdminLogin() {
     setLoading(true);
     try {
       const res = await authApi.adminLogin({ username, password });
-      login(res.data.token, { ...res.data.admin, role: 'admin' });
-      navigate('/admin/dashboard');
+      login(res.data.token, res.data.admin);
+      navigate(res.data.admin.mustChangePassword ? '/owner/change-password' : '/admin/dashboard');
     } catch (err) {
       setError(err.response?.data?.error || 'Sign in failed');
     } finally {

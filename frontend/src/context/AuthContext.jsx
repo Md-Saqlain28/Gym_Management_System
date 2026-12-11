@@ -14,6 +14,19 @@ export function AuthProvider({ children }) {
     setUser(userData);
   };
 
+  const updateUser = (changes) => {
+    setUser((current) => {
+      const updated = { ...current, ...changes };
+      localStorage.setItem('user', JSON.stringify(updated));
+      return updated;
+    });
+  };
+
+  const updateSession = (token, changes) => {
+    localStorage.setItem('token', token);
+    updateUser(changes);
+  };
+
   const logout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
@@ -21,7 +34,7 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, logout }}>
+    <AuthContext.Provider value={{ user, login, logout, updateUser, updateSession }}>
       {children}
     </AuthContext.Provider>
   );

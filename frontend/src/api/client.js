@@ -22,6 +22,7 @@ export function formatIstDate(dateInput) {
 
 export const authApi = {
   adminLogin: (data) => client.post('/auth/admin/login', data),
+  changeAdminPassword: (data) => client.post('/auth/admin/change-password', data),
   memberVerify: (data) => client.post('/auth/member/verify', data),
   memberSetupPassword: (data) => client.post('/auth/member/setup-password', data),
   memberLogin: (data) => client.post('/auth/member/login', data),

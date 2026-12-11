@@ -15,6 +15,8 @@ import FirstSetup from './pages/member/FirstSetup';
 import MemberHome from './pages/member/Home';
 import MemberQRCode from './pages/member/QRCode';
 import DesignPreview from './pages/DesignPreview';
+import TrainerActivation from './pages/admin/TrainerActivation';
+import OwnerPasswordChange from './pages/admin/OwnerPasswordChange';
 
 export default function App() {
   return (
@@ -23,6 +25,8 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/admin/login" element={<AdminLogin />} />
+          <Route path="/trainer/activate/:token" element={<TrainerActivation />} />
+          <Route path="/owner/change-password" element={<ProtectedRoute role="owner"><OwnerPasswordChange /></ProtectedRoute>} />
           <Route
             path="/admin/dashboard"
             element={

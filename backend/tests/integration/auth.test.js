@@ -15,6 +15,7 @@ const requireRole = require('../../src/middleware/requireRole');
 const TEST_MEMBER_CODE = 'TEST_AUTH_001';
 const TEST_MEMBER_NAME = 'Auth Test Member';
 const TEST_MEMBER_MOBILE = '9999900001';
+const TEST_OWNER_EMAIL = 'phase2-auth-owner@ironlog.invalid';
 
 describe('Phase 2: Authentication & Role Separation', () => {
   let adminToken;
@@ -22,6 +23,11 @@ describe('Phase 2: Authentication & Role Separation', () => {
 
   beforeAll(async () => {
     await prisma.member.deleteMany({ where: { memberCode: TEST_MEMBER_CODE } });
+    await prisma.admin.deleteMany({ where: { email: TEST_OWNER_EMAIL } });
+    await prisma.admin.create({ data: {
+      fullName: 'Auth Test Owner', email: TEST_OWNER_EMAIL, username: TEST_OWNER_EMAIL, mobile: '9999900002',
+      role: 'owner', passwordHash: await bcrypt.hash('auth-test-password', 12), isActive: true,
+    } });
     await prisma.member.create({
       data: {
         memberCode: TEST_MEMBER_CODE,
@@ -33,6 +39,7 @@ describe('Phase 2: Authentication & Role Separation', () => {
 
   afterAll(async () => {
     await prisma.member.deleteMany({ where: { memberCode: TEST_MEMBER_CODE } });
+    await prisma.admin.deleteMany({ where: { email: TEST_OWNER_EMAIL } });
     await prisma.$disconnect();
   });
 
@@ -46,27 +53,27 @@ describe('Phase 2: Authentication & Role Separation', () => {
       expect(res.body.error).toBe('Invalid credentials');
     });
 
-    it('rejects wrong admin password with same generic error', async () => {
+    it('rejects the legacy seeded admin account with a generic error', async () => {
       const res = await request(app)
         .post('/api/auth/admin/login')
-        .send({ username: process.env.ADMIN_USERNAME || 'admin', password: 'wrong_password' });
+        .send({ username: process.env.ADMIN_USERNAME || 'admin', password: process.env.ADMIN_PASSWORD || 'admin1234' });
 
       expect(res.status).toBe(401);
       expect(res.body.error).toBe('Invalid credentials');
     });
 
-    it('logs in seeded admin and returns JWT with role=admin', async () => {
+    it('logs in owner account and returns JWT with role=owner', async () => {
       const res = await request(app)
         .post('/api/auth/admin/login')
         .send({
-          username: process.env.ADMIN_USERNAME || 'admin',
-          password: process.env.ADMIN_PASSWORD || 'admin1234',
+          username: TEST_OWNER_EMAIL,
+          password: 'auth-test-password',
         });
 
       expect(res.status).toBe(200);
       expect(res.body.token).toBeTruthy();
       const decoded = jwt.verify(res.body.token, process.env.JWT_SECRET);
-      expect(decoded.role).toBe('admin');
+      expect(decoded.role).toBe('owner');
       adminToken = res.body.token;
     });
   });

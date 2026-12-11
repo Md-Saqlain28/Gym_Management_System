@@ -9,6 +9,7 @@ const adminMemberRoutes = require('./routes/members');
 const attendanceRoutes = require('./routes/attendance');
 const adminAttendanceRoutes = require('./routes/adminAttendance');
 const memberRoutes = require('./routes/member');
+const ownerRoutes = require('./routes/owner');
 
 const app = express();
 
@@ -32,6 +33,7 @@ app.get('/api/health', async (req, res, next) => {
 });
 
 app.use('/api/auth', authRoutes);
+app.use('/api/owner', ownerRoutes);
 app.use('/api/admin/members', adminMemberRoutes);
 app.use('/api/attendance', attendanceRoutes);
 app.use('/api/admin/attendance', adminAttendanceRoutes);

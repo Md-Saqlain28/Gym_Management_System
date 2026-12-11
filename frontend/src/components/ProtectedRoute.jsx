@@ -7,7 +7,7 @@ export default function ProtectedRoute({ role, children }) {
   if (!user) {
     return <Navigate to="/" replace />;
   }
-  if (role && user.role !== role) {
+  if (role && user.role !== role && !(role === 'admin' && user.role === 'owner')) {
     return <Navigate to="/" replace />;
   }
   return children;

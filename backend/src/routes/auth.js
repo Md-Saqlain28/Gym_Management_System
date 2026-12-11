@@ -3,6 +3,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const prisma = require('../config/db');
 const { authLimiter } = require('../middleware/rateLimit');
+const authenticate = require('../middleware/auth');
 const { generateOtp, sendOtp } = require('../services/otp');
 const {
   adminLoginSchema,
@@ -31,8 +32,8 @@ router.post('/admin/login', async (req, res, next) => {
     }
 
     const { username, password } = parsed.data;
-    const admin = await prisma.admin.findUnique({ where: { username } });
-    if (!admin) {
+    const admin = await prisma.admin.findFirst({ where: { OR: [{ username }, { email: username.toLowerCase() }] } });
+    if (!admin || !admin.passwordHash || !admin.isActive || (admin.role === 'trainer' && admin.email)) {
       return res.status(401).json({ error: GENERIC_AUTH_ERROR });
     }
 
@@ -41,11 +42,24 @@ router.post('/admin/login', async (req, res, next) => {
       return res.status(401).json({ error: GENERIC_AUTH_ERROR });
     }
 
-    const token = signToken({ id: admin.id, username: admin.username, role: 'admin' });
-    return res.status(200).json({ token, admin: { id: admin.id, username: admin.username } });
+    const role = admin.role === 'owner' ? 'owner' : 'admin';
+    const token = signToken({ id: admin.id, username: admin.username, email: admin.email, role, mustChangePassword: admin.mustChangePassword });
+    return res.status(200).json({ token, admin: { id: admin.id, username: admin.username, name: admin.fullName, email: admin.email, role, mustChangePassword: admin.mustChangePassword } });
   } catch (err) {
     return next(err);
   }
+});
+
+router.post('/admin/change-password', authenticate, async (req, res, next) => {
+  try {
+    if (req.user.role !== 'owner' || typeof req.body?.password !== 'string' || req.body.password.length < 12 || req.body.password.length > 200) {
+      return res.status(400).json({ error: 'Use a new password with at least 12 characters' });
+    }
+    const passwordHash = await bcrypt.hash(req.body.password, 12);
+    await prisma.admin.update({ where: { id: req.user.id }, data: { passwordHash, mustChangePassword: false } });
+    const token = signToken({ id: req.user.id, username: req.user.username, email: req.user.email, role: 'owner', mustChangePassword: false });
+    return res.json({ message: 'Password changed successfully', token });
+  } catch (err) { return next(err); }
 });
 
 router.post('/member/verify', async (req, res, next) => {
