@@ -14,6 +14,7 @@ import MemberLogin from './pages/member/Login';
 import FirstSetup from './pages/member/FirstSetup';
 import MemberHome from './pages/member/Home';
 import MemberQRCode from './pages/member/QRCode';
+import DesignPreview from './pages/DesignPreview';
 
 export default function App() {
   return (
@@ -104,6 +105,7 @@ export default function App() {
               </ProtectedRoute>
             }
           />
+          {import.meta.env.DEV && <Route path="/design-preview" element={<DesignPreview />} />}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
