@@ -8,6 +8,7 @@ const authRoutes = require('./routes/auth');
 const adminMemberRoutes = require('./routes/members');
 const attendanceRoutes = require('./routes/attendance');
 const adminAttendanceRoutes = require('./routes/adminAttendance');
+const memberRoutes = require('./routes/member');
 
 const app = express();
 
@@ -34,6 +35,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/admin/members', adminMemberRoutes);
 app.use('/api/attendance', attendanceRoutes);
 app.use('/api/admin/attendance', adminAttendanceRoutes);
+app.use('/api/member', memberRoutes);
 
 app.use((req, res) => {
   res.status(404).json({ error: 'Not found' });

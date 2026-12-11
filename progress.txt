@@ -1,6 +1,6 @@
 GYM MANAGEMENT SYSTEM - PROGRESS LOG
 Last updated : 2026-12-11
-Current phase: Phase 4
+Current phase: Phase 5
 
 PHASE 0 - Repository and scaffolding           [ DONE ]
   [x] Create project folder
@@ -27,9 +27,14 @@ PHASE 4 - Manual attendance                    [ DONE ]
   [x] Attendance service and routes + integration tests
   [x] Frontend check-in/out and LiveAttendance page
 
-PHASE 5 - Member dashboard and streaks         [ ]
-  [ ] Streak service + unit tests
-  [ ] Member /me and /attendance routes + StreakCalendar UI
+PHASE 5 - Member dashboard and streaks         [ DONE ]
+  [x] Streak service + unit tests
+  [x] Member /me and /attendance routes + integration tests
+  [x] StreakCalendar component and enhanced Member Home UI
+
+PHASE 6 - QR check-in                          [ ]
+  [ ] QR service (sign/verify) + scan endpoint + tests
+  [ ] QRDisplay, QRScanner, and entrance display pages
 
 NOTES, DECISIONS AND BLOCKERS
 - 2026-12-11: Phase 0 completed. Empty folder structure, .gitignore, README.md, and progress.txt initialized.
@@ -37,3 +42,4 @@ NOTES, DECISIONS AND BLOCKERS
 - 2026-12-11: Phase 2 completed. Implemented JWT auth, OTP verification/password setup, role separation middleware, auth rate limiting, and 14 passing integration tests.
 - 2026-12-11: Phase 3 completed. Implemented membership pure service (9 unit tests), admin member/membership routes (6 integration tests), and React+Vite admin frontend (vite build passing).
 - 2026-12-11: Phase 4 completed. Implemented attendance service & routes (5 integration tests, 34/34 total passing), member login/setup/home, and admin LiveAttendance page.
+- 2026-12-11: Phase 5 completed. Implemented IST streak service (4 unit tests), member /me and /attendance routes (2 integration tests, 40/40 total passing), and StreakCalendar + Member Home UI.

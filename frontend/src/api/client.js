@@ -40,6 +40,11 @@ export const attendanceApi = {
   checkOut: () => client.post('/attendance/check-out'),
 };
 
+export const memberApi = {
+  me: () => client.get('/member/me'),
+  attendance: (month) => client.get('/member/attendance', { params: { month } }),
+};
+
 export const adminAttendanceApi = {
   live: () => client.get('/admin/attendance/live'),
   byDate: (date) => client.get('/admin/attendance', { params: { date } }),
