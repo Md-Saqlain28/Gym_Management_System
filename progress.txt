@@ -45,7 +45,7 @@ CHANGE REQUEST 1 - Rebrand, monolithic login, admin access control
   [x] R0 Default admin password rotated
   [x] R1 Rebrand to IronLog
   [x] R2 Design system
-  [ ] R3 Background images
+  [x] R3 Background images
   [ ] R4 Interactive landing page
   [ ] R5 Owner bootstrap and invites
   [ ] R6 Two-step admin login
@@ -64,3 +64,4 @@ NOTES, DECISIONS AND BLOCKERS
 - 2026-12-11: CR1-R0 completed. Audited Neon DB (1 admin, 0 members/memberships/attendance), rotated default admin password in Neon and backend/.env.
 - 2026-12-11: CR1-R1 completed. Rebranded to IronLog (app.js configs, index.html, favicon.svg, package.json, README.md, and UI headers).
 - 2026-12-11: CR1-R2 completed. Created monolithic theme.css (dark/light tokens, Bebas Neue + Inter), shared UI components (Button, Input, Card, Badge, Spinner, Toast, Modal), and dev-only /design-preview route.
+- 2026-12-11: CR1-R3 completed. Added scripts/optimise-images.js, 4 greyscale-ready WebP gym backgrounds in frontend/public/bg/, credits.md, and GymBackground.jsx with prefers-reduced-motion fallback.
