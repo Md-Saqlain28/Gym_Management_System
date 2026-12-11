@@ -6,6 +6,7 @@
   --paper-100: #f5f5f5;
   --paper-000: #ffffff;
   --title-highlight: #d9ff3f;
+  --portal-heading-highlight: #42d9ff;
 
   --bg-page: var(--ink-900);
   --bg-surface: var(--ink-800);
@@ -59,6 +60,10 @@ h1, h2, h3, .font-heading {
 
 .landing-wordmark {
   color: var(--title-highlight);
+}
+
+.portal-heading {
+  color: var(--portal-heading-highlight);
 }
 
 .ui-btn {

@@ -162,7 +162,7 @@ export default function Landing() {
             style={{ maxWidth: 420, margin: '0 auto' }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-              <h2 style={{ fontSize: '1.6rem' }}>
+              <h2 className="portal-heading" style={{ fontSize: '1.6rem' }}>
                 {portal === 'trainer' ? 'Trainer Sign In' : 'Member Sign In'}
               </h2>
               <Button
