@@ -6,6 +6,8 @@ const prisma = require('./config/db');
 const errorHandler = require('./middleware/errorHandler');
 const authRoutes = require('./routes/auth');
 const adminMemberRoutes = require('./routes/members');
+const attendanceRoutes = require('./routes/attendance');
+const adminAttendanceRoutes = require('./routes/adminAttendance');
 
 const app = express();
 
@@ -30,6 +32,8 @@ app.get('/api/health', async (req, res, next) => {
 
 app.use('/api/auth', authRoutes);
 app.use('/api/admin/members', adminMemberRoutes);
+app.use('/api/attendance', attendanceRoutes);
+app.use('/api/admin/attendance', adminAttendanceRoutes);
 
 app.use((req, res) => {
   res.status(404).json({ error: 'Not found' });

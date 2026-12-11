@@ -35,4 +35,16 @@ export const adminMembersApi = {
   extend: (id, data) => client.post(`/admin/members/${id}/memberships`, data),
 };
 
+export const attendanceApi = {
+  checkIn: () => client.post('/attendance/check-in'),
+  checkOut: () => client.post('/attendance/check-out'),
+};
+
+export const adminAttendanceApi = {
+  live: () => client.get('/admin/attendance/live'),
+  byDate: (date) => client.get('/admin/attendance', { params: { date } }),
+  checkIn: (data) => client.post('/admin/attendance/check-in', data),
+  checkOut: (data) => client.post('/admin/attendance/check-out', data),
+};
+
 export default client;

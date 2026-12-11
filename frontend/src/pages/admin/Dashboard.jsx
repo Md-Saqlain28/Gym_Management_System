@@ -11,6 +11,7 @@ export function AdminNav() {
       <div className="nav-links">
         <Link to="/admin/dashboard">Dashboard</Link>
         <Link to="/admin/members">Members</Link>
+        <Link to="/admin/attendance/live">Live</Link>
         <Link to="/admin/members/new">Add Member</Link>
         <button className="btn btn-secondary" onClick={logout}>
           Logout

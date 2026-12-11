@@ -7,6 +7,10 @@ import AdminDashboard from './pages/admin/Dashboard';
 import Members from './pages/admin/Members';
 import AddMember from './pages/admin/AddMember';
 import MemberDetail from './pages/admin/MemberDetail';
+import LiveAttendance from './pages/admin/LiveAttendance';
+import MemberLogin from './pages/member/Login';
+import FirstSetup from './pages/member/FirstSetup';
+import MemberHome from './pages/member/Home';
 
 export default function App() {
   return (
@@ -44,6 +48,24 @@ export default function App() {
             element={
               <ProtectedRoute role="admin">
                 <MemberDetail />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/attendance/live"
+            element={
+              <ProtectedRoute role="admin">
+                <LiveAttendance />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="/member/login" element={<MemberLogin />} />
+          <Route path="/member/setup" element={<FirstSetup />} />
+          <Route
+            path="/member/home"
+            element={
+              <ProtectedRoute role="member">
+                <MemberHome />
               </ProtectedRoute>
             }
           />
