@@ -1,0 +1,38 @@
+import axios from 'axios';
+
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+
+const client = axios.create({
+  baseURL: API_URL,
+});
+
+client.interceptors.request.use((config) => {
+  const token = localStorage.getItem('token');
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+export function formatIstDate(dateInput) {
+  if (!dateInput) return '-';
+  const d = new Date(dateInput);
+  return d.toLocaleDateString('en-GB', { timeZone: 'Asia/Kolkata' });
+}
+
+export const authApi = {
+  adminLogin: (data) => client.post('/auth/admin/login', data),
+  memberVerify: (data) => client.post('/auth/member/verify', data),
+  memberSetupPassword: (data) => client.post('/auth/member/setup-password', data),
+  memberLogin: (data) => client.post('/auth/member/login', data),
+};
+
+export const adminMembersApi = {
+  list: (params) => client.get('/admin/members', { params }),
+  get: (id) => client.get(`/admin/members/${id}`),
+  create: (data) => client.post('/admin/members', data),
+  update: (id, data) => client.put(`/admin/members/${id}`, data),
+  extend: (id, data) => client.post(`/admin/members/${id}/memberships`, data),
+};
+
+export default client;
