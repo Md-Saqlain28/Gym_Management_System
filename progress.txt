@@ -40,6 +40,19 @@ PHASE 7 - Payments                             [ ]
   [ ] Confirm Razorpay test-mode keys with owner
   [ ] Payments table migration + payment links + webhook + tests
 
+CHANGE REQUEST 1 - Rebrand, monolithic login, admin access control
+  [x] R0 Audit current code and deployment (record findings)
+  [x] R0 Default admin password rotated
+  [ ] R1 Rebrand to IronLog
+  [ ] R2 Design system
+  [ ] R3 Background images
+  [ ] R4 Interactive landing page
+  [ ] R5 Owner bootstrap and invites
+  [ ] R6 Two-step admin login
+  [ ] R7 Owner console and login audit
+  [ ] R8 Theme applied and extra features
+  [ ] R9 Verification, rename, redeploy
+
 NOTES, DECISIONS AND BLOCKERS
 - 2026-12-11: Phase 0 completed. Empty folder structure, .gitignore, README.md, and progress.txt initialized.
 - 2026-12-11: Phase 1 completed. Connected to Neon PostgreSQL, applied initial migration (20261211101737_init), seeded admin user, and verified GET /api/health returns 200. Used bcryptjs in seed.js to avoid native build issues on Windows/Node 24.
@@ -48,3 +61,4 @@ NOTES, DECISIONS AND BLOCKERS
 - 2026-12-11: Phase 4 completed. Implemented attendance service & routes (5 integration tests, 34/34 total passing), member login/setup/home, and admin LiveAttendance page.
 - 2026-12-11: Phase 5 completed. Implemented IST streak service (4 unit tests), member /me and /attendance routes (2 integration tests, 40/40 total passing), and StreakCalendar + Member Home UI.
 - 2026-12-11: Phase 6 completed. Implemented QR sign/verify service (4 unit tests), /api/attendance/scan & QR endpoints (3 integration tests, 47/47 total passing), and QRDisplay/QRScanner/EntranceQR pages.
+- 2026-12-11: CR1-R0 completed. Audited Neon DB (1 admin, 0 members/memberships/attendance), rotated default admin password in Neon and backend/.env.
