@@ -1,16 +1,23 @@
 GYM MANAGEMENT SYSTEM - PROGRESS LOG
 Last updated : 2026-12-11
-Current phase: Phase 0
+Current phase: Phase 1
 
 PHASE 0 - Repository and scaffolding           [ DONE ]
   [x] Create project folder
   [x] Initialise git and link remote
   [x] Push empty structure and progress.txt
 
-PHASE 1 - Backend foundation                   [ ]
-  [ ] Initialise backend package
-  [ ] Prisma schema and first migration
-  [ ] Seed admin script
+PHASE 1 - Backend foundation                   [ DONE ]
+  [x] Initialise backend package
+  [x] Prisma schema and first migration
+  [x] Seed admin script
+  [x] Express app, error handler, and GET /api/health
+
+PHASE 2 - Authentication and roles             [ ]
+  [ ] Admin login and member verification/OTP setup
+  [ ] Member login and role middleware
+  [ ] Rate limiting and integration tests
 
 NOTES, DECISIONS AND BLOCKERS
 - 2026-12-11: Phase 0 completed. Empty folder structure, .gitignore, README.md, and progress.txt initialized.
+- 2026-12-11: Phase 1 completed. Connected to Neon PostgreSQL, applied initial migration (20261211101737_init), seeded admin user, and verified GET /api/health returns 200. Used bcryptjs in seed.js to avoid native build issues on Windows/Node 24.

@@ -1,0 +1,58 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Member {
+  id           Int          @id @default(autoincrement())
+  memberCode   String       @unique @map("member_code") @db.VarChar(20)
+  name         String       @db.VarChar(100)
+  mobile       String       @db.VarChar(15)
+  age          Int?
+  sex          String?      @db.Char(1)
+  passwordHash String?      @map("password_hash")
+  otpHash      String?      @map("otp_hash")
+  otpExpiresAt DateTime?    @map("otp_expires_at") @db.Timestamptz()
+  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz()
+  memberships  Membership[]
+  attendance   Attendance[]
+
+  @@map("members")
+}
+
+model Membership {
+  id          Int      @id @default(autoincrement())
+  memberId    Int      @map("member_id")
+  receiptNo   String   @unique @map("receipt_no") @db.VarChar(20)
+  planName    String?  @map("plan_name") @db.VarChar(50)
+  startDate   DateTime @map("start_date") @db.Date
+  endDate     DateTime @map("end_date") @db.Date
+  amount      Decimal  @db.Decimal(10, 2)
+  paymentMode String?  @map("payment_mode") @db.VarChar(10)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz()
+  member      Member   @relation(fields: [memberId], references: [id])
+
+  @@map("memberships")
+}
+
+model Attendance {
+  id         Int       @id @default(autoincrement())
+  memberId   Int       @map("member_id")
+  checkInAt  DateTime  @map("check_in_at") @db.Timestamptz()
+  checkOutAt DateTime? @map("check_out_at") @db.Timestamptz()
+  member     Member    @relation(fields: [memberId], references: [id])
+
+  @@map("attendance")
+}
+
+model Admin {
+  id           Int    @id @default(autoincrement())
+  username     String @unique @db.VarChar(50)
+  passwordHash String @map("password_hash")
+
+  @@map("admins")
+}
