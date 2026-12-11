@@ -9,6 +9,7 @@ const {
   getLiveAttendance,
   getAttendanceByDate,
 } = require('../services/attendance');
+const { signEntranceQr } = require('../services/qr');
 
 const router = express.Router();
 router.use(authenticate, requireRole('admin'));
@@ -80,6 +81,10 @@ router.get('/', async (req, res, next) => {
   } catch (err) {
     return next(err);
   }
+});
+
+router.get('/entrance-qr', (req, res) => {
+  return res.status(200).json({ token: signEntranceQr() });
 });
 
 module.exports = router;

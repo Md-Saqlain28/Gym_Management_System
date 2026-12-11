@@ -12,6 +12,8 @@ export function AdminNav() {
         <Link to="/admin/dashboard">Dashboard</Link>
         <Link to="/admin/members">Members</Link>
         <Link to="/admin/attendance/live">Live</Link>
+        <Link to="/admin/scanner">Scanner</Link>
+        <Link to="/admin/entrance-qr">Entrance QR</Link>
         <Link to="/admin/members/new">Add Member</Link>
         <button className="btn btn-secondary" onClick={logout}>
           Logout

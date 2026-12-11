@@ -98,15 +98,23 @@ export default function MemberHome() {
               {message && <p style={{ color: 'var(--success)', marginBottom: '0.75rem', fontWeight: 600 }}>{message}</p>}
               {error && <p className="error-text">{error}</p>}
 
-              {profile?.openSession ? (
-                <button className="btn btn-secondary" onClick={handleCheckOut} disabled={actionLoading}>
-                  {actionLoading ? 'Checking out...' : 'Check Out'}
-                </button>
-              ) : (
-                <button className="btn btn-primary" onClick={handleCheckIn} disabled={actionLoading}>
-                  {actionLoading ? 'Checking in...' : 'Check In'}
-                </button>
-              )}
+              <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+                {profile?.openSession ? (
+                  <button className="btn btn-secondary" onClick={handleCheckOut} disabled={actionLoading}>
+                    {actionLoading ? 'Checking out...' : 'Check Out'}
+                  </button>
+                ) : (
+                  <button className="btn btn-primary" onClick={handleCheckIn} disabled={actionLoading}>
+                    {actionLoading ? 'Checking in...' : 'Check In'}
+                  </button>
+                )}
+                <a href="/member/qr" className="btn btn-secondary">
+                  My QR Code
+                </a>
+                <a href="/member/scanner" className="btn btn-secondary">
+                  Scan Entrance QR
+                </a>
+              </div>
             </div>
 
             <div className="grid-stats">

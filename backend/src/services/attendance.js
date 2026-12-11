@@ -96,9 +96,25 @@ async function getAttendanceByDate(dateStr) {
   });
 }
 
+async function toggleAttendance(memberId) {
+  const openSession = await prisma.attendance.findFirst({
+    where: { memberId, checkOutAt: null },
+    orderBy: { checkInAt: 'desc' },
+  });
+
+  if (openSession) {
+    const attendance = await checkOutMember(memberId);
+    return { action: 'check-out', attendance };
+  }
+
+  const attendance = await checkInMember(memberId);
+  return { action: 'check-in', attendance };
+}
+
 module.exports = {
   checkInMember,
   checkOutMember,
+  toggleAttendance,
   getLiveAttendance,
   getAttendanceByDate,
 };

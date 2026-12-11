@@ -15,6 +15,7 @@ const {
   updateMemberSchema,
   extendMembershipSchema,
 } = require('../validators/members');
+const { signStaticMemberQr } = require('../services/qr');
 
 const router = express.Router();
 router.use(authenticate, requireRole('admin'));
@@ -246,6 +247,25 @@ router.post('/:id/memberships', async (req, res, next) => {
     if (err.code === 'P2002') {
       return res.status(409).json({ error: 'Duplicate receipt_no' });
     }
+    return next(err);
+  }
+});
+
+router.get('/:id/qr', async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) {
+      return res.status(400).json({ error: 'Invalid member ID' });
+    }
+    const member = await prisma.member.findUnique({
+      where: { id },
+      select: { memberCode: true },
+    });
+    if (!member) {
+      return res.status(404).json({ error: 'Member not found' });
+    }
+    return res.status(200).json({ token: signStaticMemberQr(member.memberCode) });
+  } catch (err) {
     return next(err);
   }
 });

@@ -1,6 +1,6 @@
 GYM MANAGEMENT SYSTEM - PROGRESS LOG
 Last updated : 2026-12-11
-Current phase: Phase 5
+Current phase: Phase 6
 
 PHASE 0 - Repository and scaffolding           [ DONE ]
   [x] Create project folder
@@ -32,9 +32,13 @@ PHASE 5 - Member dashboard and streaks         [ DONE ]
   [x] Member /me and /attendance routes + integration tests
   [x] StreakCalendar component and enhanced Member Home UI
 
-PHASE 6 - QR check-in                          [ ]
-  [ ] QR service (sign/verify) + scan endpoint + tests
-  [ ] QRDisplay, QRScanner, and entrance display pages
+PHASE 6 - QR check-in                          [ DONE ]
+  [x] QR service (sign/verify) + scan endpoint + unit/integration tests
+  [x] QRDisplay, QRScanner, MemberQRCode, Scanner, and EntranceQR pages
+
+PHASE 7 - Payments                             [ ]
+  [ ] Confirm Razorpay test-mode keys with owner
+  [ ] Payments table migration + payment links + webhook + tests
 
 NOTES, DECISIONS AND BLOCKERS
 - 2026-12-11: Phase 0 completed. Empty folder structure, .gitignore, README.md, and progress.txt initialized.
@@ -43,3 +47,4 @@ NOTES, DECISIONS AND BLOCKERS
 - 2026-12-11: Phase 3 completed. Implemented membership pure service (9 unit tests), admin member/membership routes (6 integration tests), and React+Vite admin frontend (vite build passing).
 - 2026-12-11: Phase 4 completed. Implemented attendance service & routes (5 integration tests, 34/34 total passing), member login/setup/home, and admin LiveAttendance page.
 - 2026-12-11: Phase 5 completed. Implemented IST streak service (4 unit tests), member /me and /attendance routes (2 integration tests, 40/40 total passing), and StreakCalendar + Member Home UI.
+- 2026-12-11: Phase 6 completed. Implemented QR sign/verify service (4 unit tests), /api/attendance/scan & QR endpoints (3 integration tests, 47/47 total passing), and QRDisplay/QRScanner/EntranceQR pages.

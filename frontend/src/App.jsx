@@ -8,9 +8,12 @@ import Members from './pages/admin/Members';
 import AddMember from './pages/admin/AddMember';
 import MemberDetail from './pages/admin/MemberDetail';
 import LiveAttendance from './pages/admin/LiveAttendance';
+import Scanner from './pages/admin/Scanner';
+import EntranceQR from './pages/admin/EntranceQR';
 import MemberLogin from './pages/member/Login';
 import FirstSetup from './pages/member/FirstSetup';
 import MemberHome from './pages/member/Home';
+import MemberQRCode from './pages/member/QRCode';
 
 export default function App() {
   return (
@@ -59,6 +62,22 @@ export default function App() {
               </ProtectedRoute>
             }
           />
+          <Route
+            path="/admin/scanner"
+            element={
+              <ProtectedRoute role="admin">
+                <Scanner />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/entrance-qr"
+            element={
+              <ProtectedRoute role="admin">
+                <EntranceQR />
+              </ProtectedRoute>
+            }
+          />
           <Route path="/member/login" element={<MemberLogin />} />
           <Route path="/member/setup" element={<FirstSetup />} />
           <Route
@@ -66,6 +85,22 @@ export default function App() {
             element={
               <ProtectedRoute role="member">
                 <MemberHome />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/member/qr"
+            element={
+              <ProtectedRoute role="member">
+                <MemberQRCode />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/member/scanner"
+            element={
+              <ProtectedRoute role="member">
+                <Scanner />
               </ProtectedRoute>
             }
           />

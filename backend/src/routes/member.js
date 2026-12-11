@@ -4,6 +4,7 @@ const authenticate = require('../middleware/auth');
 const requireRole = require('../middleware/requireRole');
 const { getTodayIstDate, toUtcDateOnly, isMembershipActive } = require('../services/membership');
 const { toIstDateString, calculateStreaks } = require('../services/streak');
+const { signStaticMemberQr } = require('../services/qr');
 
 const router = express.Router();
 router.use(authenticate, requireRole('member'));
@@ -83,6 +84,11 @@ router.get('/attendance', async (req, res, next) => {
   } catch (err) {
     return next(err);
   }
+});
+
+router.get('/qr', (req, res) => {
+  const token = signStaticMemberQr(req.user.memberCode);
+  return res.status(200).json({ token });
 });
 
 module.exports = router;
