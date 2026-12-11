@@ -4,6 +4,7 @@ const helmet = require('helmet');
 const morgan = require('morgan');
 const prisma = require('./config/db');
 const errorHandler = require('./middleware/errorHandler');
+const authRoutes = require('./routes/auth');
 
 const app = express();
 
@@ -25,6 +26,8 @@ app.get('/api/health', async (req, res, next) => {
     next(err);
   }
 });
+
+app.use('/api/auth', authRoutes);
 
 app.use((req, res) => {
   res.status(404).json({ error: 'Not found' });

@@ -1,6 +1,6 @@
 GYM MANAGEMENT SYSTEM - PROGRESS LOG
 Last updated : 2026-12-11
-Current phase: Phase 1
+Current phase: Phase 2
 
 PHASE 0 - Repository and scaffolding           [ DONE ]
   [x] Create project folder
@@ -13,11 +13,17 @@ PHASE 1 - Backend foundation                   [ DONE ]
   [x] Seed admin script
   [x] Express app, error handler, and GET /api/health
 
-PHASE 2 - Authentication and roles             [ ]
-  [ ] Admin login and member verification/OTP setup
-  [ ] Member login and role middleware
-  [ ] Rate limiting and integration tests
+PHASE 2 - Authentication and roles             [ DONE ]
+  [x] Admin login and member verification/OTP setup
+  [x] Member login and role middleware
+  [x] Rate limiting and integration tests
+
+PHASE 3 - Members and memberships (admin)      [ ]
+  [ ] Membership pure service and unit tests
+  [ ] Admin member and membership routes + integration tests
+  [ ] Frontend admin pages (Login, Dashboard, Members, AddMember, MemberDetail)
 
 NOTES, DECISIONS AND BLOCKERS
 - 2026-12-11: Phase 0 completed. Empty folder structure, .gitignore, README.md, and progress.txt initialized.
 - 2026-12-11: Phase 1 completed. Connected to Neon PostgreSQL, applied initial migration (20261211101737_init), seeded admin user, and verified GET /api/health returns 200. Used bcryptjs in seed.js to avoid native build issues on Windows/Node 24.
+- 2026-12-11: Phase 2 completed. Implemented JWT auth, OTP verification/password setup, role separation middleware, auth rate limiting, and 14 passing integration tests.
