@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { authApi } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
+import { APP_NAME } from '../../config/app';
 
 export default function AdminLogin() {
   const [username, setUsername] = useState('');
@@ -29,7 +30,7 @@ export default function AdminLogin() {
   return (
     <div className="container" style={{ maxWidth: 420, marginTop: '3rem' }}>
       <div className="card">
-        <h2 style={{ marginBottom: '1rem' }}>Trainer / Admin Sign In</h2>
+        <h2 style={{ marginBottom: '1rem' }}>{APP_NAME} — Trainer / Admin</h2>
         {error && <p className="error-text">{error}</p>}
         <form onSubmit={handleSubmit}>
           <div className="form-group">

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { attendanceApi, memberApi, formatIstDate } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import StreakCalendar from '../../components/StreakCalendar';
+import { APP_NAME } from '../../config/app';
 
 export default function MemberHome() {
   const { user, logout } = useAuth();
@@ -62,7 +63,7 @@ export default function MemberHome() {
   return (
     <div>
       <nav className="nav">
-        <strong>Gym Member</strong>
+        <strong>{APP_NAME}</strong>
         <button className="btn btn-secondary" onClick={logout}>
           Logout
         </button>

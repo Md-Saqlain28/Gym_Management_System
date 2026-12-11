@@ -1,7 +1,7 @@
 {
-  "name": "gym-management-backend",
+  "name": "ironlog-backend",
   "version": "1.0.0",
-  "description": "Backend API for Gym Management System",
+  "description": "Backend API for IronLog",
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",

@@ -1,6 +1,6 @@
-# Gym Management System
+# IronLog
 
-Web-based gym management system with separate Trainer/Admin and Member interfaces for attendance tracking, memberships, expiry reminders, streaks, QR check-in, and payments.
+Train. Track. Return. — Web-based gym attendance, membership, streak, QR check-in, and payment system with separate Trainer/Admin and Member interfaces.
 
 ## Local Setup
 

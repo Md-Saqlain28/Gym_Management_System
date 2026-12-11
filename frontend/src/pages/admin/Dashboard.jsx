@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { adminMembersApi } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
+import { APP_NAME } from '../../config/app';
 
 export function AdminNav() {
   const { logout } = useAuth();
   return (
     <nav className="nav">
-      <strong>Gym Admin</strong>
+      <strong>{APP_NAME} Admin</strong>
       <div className="nav-links">
         <Link to="/admin/dashboard">Dashboard</Link>
         <Link to="/admin/members">Members</Link>

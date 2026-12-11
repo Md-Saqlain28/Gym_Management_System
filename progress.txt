@@ -43,7 +43,7 @@ PHASE 7 - Payments                             [ ]
 CHANGE REQUEST 1 - Rebrand, monolithic login, admin access control
   [x] R0 Audit current code and deployment (record findings)
   [x] R0 Default admin password rotated
-  [ ] R1 Rebrand to IronLog
+  [x] R1 Rebrand to IronLog
   [ ] R2 Design system
   [ ] R3 Background images
   [ ] R4 Interactive landing page
@@ -62,3 +62,4 @@ NOTES, DECISIONS AND BLOCKERS
 - 2026-12-11: Phase 5 completed. Implemented IST streak service (4 unit tests), member /me and /attendance routes (2 integration tests, 40/40 total passing), and StreakCalendar + Member Home UI.
 - 2026-12-11: Phase 6 completed. Implemented QR sign/verify service (4 unit tests), /api/attendance/scan & QR endpoints (3 integration tests, 47/47 total passing), and QRDisplay/QRScanner/EntranceQR pages.
 - 2026-12-11: CR1-R0 completed. Audited Neon DB (1 admin, 0 members/memberships/attendance), rotated default admin password in Neon and backend/.env.
+- 2026-12-11: CR1-R1 completed. Rebranded to IronLog (app.js configs, index.html, favicon.svg, package.json, README.md, and UI headers).

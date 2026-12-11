@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { authApi } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
+import { APP_NAME } from '../../config/app';
 
 export default function MemberLogin() {
   const [memberCode, setMemberCode] = useState('');
@@ -29,7 +30,7 @@ export default function MemberLogin() {
   return (
     <div className="container" style={{ maxWidth: 420, marginTop: '3rem' }}>
       <div className="card">
-        <h2 style={{ marginBottom: '1rem' }}>Member Sign In</h2>
+        <h2 style={{ marginBottom: '1rem' }}>{APP_NAME} — Member Sign In</h2>
         {error && <p className="error-text">{error}</p>}
         <form onSubmit={handleSubmit}>
           <div className="form-group">
