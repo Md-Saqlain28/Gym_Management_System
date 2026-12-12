@@ -367,6 +367,14 @@ body {
   --portal-heading-highlight: #e11d2e;
   --accent-soft: rgba(225, 29, 46, .1);
   --panel-raised: #f0f0ed;
+  --bg-page: #f7f7f5;
+  --bg-surface: #ffffff;
+  --border-color: #e5e5e2;
+  --text-primary: #111111;
+  --text-secondary: #686866;
+  --btn-primary-bg: #e11d2e;
+  --btn-primary-fg: #ffffff;
+  --danger-border: #e11d2e;
 }
 
 body { font-family: var(--font-body); background: var(--bg-page); color: var(--text-primary); }
