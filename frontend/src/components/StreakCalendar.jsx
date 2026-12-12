@@ -40,7 +40,7 @@ export default function StreakCalendar({ refreshKey }) {
   for (let d = 1; d <= daysInMonth; d++) cells.push(d);
 
   return (
-    <div className="card">
+    <div className="card member-calendar">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
         <button className="btn btn-secondary" onClick={() => setMonth((m) => shiftMonth(m, -1))}>
           ←
@@ -67,6 +67,7 @@ export default function StreakCalendar({ refreshKey }) {
             return (
               <div
                 key={dateStr}
+                className={`member-calendar-day${attended ? ' is-visited' : ''}`}
                 style={{
                   padding: '0.45rem 0',
                   borderRadius: '0.4rem',

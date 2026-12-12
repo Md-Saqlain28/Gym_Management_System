@@ -66,7 +66,7 @@ export default function MemberHome() {
   const streakMilestones = [100, 30, 7].filter((days) => (streaks?.currentStreak || 0) >= days);
 
   return (
-    <div>
+    <div className="member-app-shell">
       <nav className="nav">
         <strong>{APP_NAME}</strong>
         <button className="btn btn-secondary" onClick={logout}>
@@ -79,7 +79,7 @@ export default function MemberHome() {
           <p>Loading...</p>
         ) : (
           <>
-            <div className="card">
+            <div className="card member-overview">
               <h2>Welcome, {profile?.member?.name || user?.name}</h2>
               <p style={{ color: 'var(--muted)', marginBottom: '0.75rem' }}>
                 ID: {profile?.member?.memberCode || user?.memberCode}

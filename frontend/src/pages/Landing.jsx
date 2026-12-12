@@ -84,6 +84,7 @@ export default function Landing() {
 
   return (
     <div
+      className="landing-shell"
       style={{
         minHeight: '100vh',
         position: 'relative',
@@ -95,8 +96,8 @@ export default function Landing() {
     >
       <GymBackground />
 
-      <main style={{ position: 'relative', zIndex: 1, width: '100%', maxWidth: 680 }}>
-        <header style={{ textAlign: 'center', marginBottom: 32 }}>
+      <main className="landing-main" style={{ position: 'relative', zIndex: 1, width: '100%', maxWidth: 680 }}>
+        <header className="landing-header" style={{ textAlign: 'center', marginBottom: 32 }}>
           <h1 className="landing-wordmark" style={{ fontSize: 'clamp(3rem, 8vw, 4.5rem)', letterSpacing: '0.08em' }}>
             {typedName || '\u00A0'}
           </h1>
@@ -107,7 +108,7 @@ export default function Landing() {
 
         {!portal ? (
           <div
-            className="ui-rise"
+            className="portal-grid ui-rise"
             style={{
               display: 'grid',
               gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
@@ -116,7 +117,7 @@ export default function Landing() {
           >
             <button
               type="button"
-              className="portal-card"
+              className="portal-card portal-card-staff"
               onClick={() => {
                 setError('');
                 setPassword('');
@@ -138,7 +139,7 @@ export default function Landing() {
 
             <button
               type="button"
-              className="portal-card"
+              className="portal-card portal-card-member"
               onClick={() => {
                 setError('');
                 setPassword('');
@@ -158,10 +159,10 @@ export default function Landing() {
           </div>
         ) : (
           <div
-            className={`ui-card ui-rise ${shake ? 'ui-shake' : ''}`}
+            className={`ui-card landing-auth-card ui-rise ${shake ? 'ui-shake' : ''}`}
             style={{ maxWidth: 420, margin: '0 auto' }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+            <div className="landing-auth-heading" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
               <h2 className="portal-heading" style={{ fontSize: '1.6rem' }}>
                 {portal === 'trainer' ? 'Trainer Sign In' : 'Member Sign In'}
               </h2>
