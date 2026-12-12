@@ -1,6 +1,6 @@
 GYM MANAGEMENT SYSTEM - PROGRESS LOG
 Last updated : 2026-12-12
-Current phase: Phase 9 (local verification complete; production release blocked on owner inputs)
+Current phase: Phase 9 (readiness code complete and locally verified; production release blocked on owner inputs)
 
 PHASE 0 - Repository and scaffolding           [ DONE ]
   [x] Create project folder
@@ -46,8 +46,11 @@ PHASE 8 - Expiry reminders                     [ DONE ]
   [x] Dashboard expiry alerts and optional owner email digest
 
 PHASE 9 - Testing, security, deployment        [ IN PROGRESS ]
-  [x] 69 backend tests pass against local PostgreSQL 16; frontend production build passes
-  [x] Security review: scan limiting, body validation, URL-free request logs, production HTTPS, dependency audit
+  [x] 71 backend tests pass against local PostgreSQL 16 with the readiness migration applied
+  [x] Frontend production build passes; npm audit reports zero vulnerabilities
+  [x] Payment-link expiry, capture-only receipt assignment, optional member email, WhatsApp reminder log, and Resend-first email reminders implemented
+  [x] Reference documents/images excluded from commits via .gitignore
+  [x] Security review: scan limiting, body validation, URL-free request logs, production HTTPS enforcement, npm audit
   [~] Production migration/bootstrap, backend deployment, live smoke test, and backup restore verification pending
 
 CHANGE REQUEST 1 - Rebrand, monolithic login, admin access control
@@ -78,3 +81,5 @@ NOTES, DECISIONS AND BLOCKERS
 - 2026-12-11: CR1-R4 completed. Replaced Landing.jsx with monolithic interactive portal (typing wordmark, Trainer/Member portal cards, sliding login forms, error shake, reduced-motion support).
 - 2026-12-12: CR1-R5/R6 local verification. Started isolated PostgreSQL 16 Docker container `ironlog-test-db` on 127.0.0.1:5433, applied all three then-existing Prisma migrations to its disposable `ironlog_test` database, and passed all 64 integration/unit tests. Production Neon migrations remained unapplied because the R5 migration disables legacy admin accounts; owner bootstrap needed planning before production cutover.
 - 2026-12-12: Phase 7/8 and CR1-R7/R8 implemented and locally verified. Added Razorpay Payment Link creation and signature-verified/idempotent payment fulfillment, including new-member registration without activating an unpaid membership; expiry notification tables/job/digest and dashboard alerts; owner trainer and audit console; theme toggle, member announcements, streak feedback/milestones, and an offline static-asset shell. Added scan rate limiting, removed request URLs from logs, enabled production HTTPS enforcement, expanded validation, upgraded Zod, removed unused native bcrypt, and reduced the frontend initial bundle from 682 KB to 233 KB. The local Docker database has all four migrations; all 69 backend tests pass and `npm audit` reports zero vulnerabilities. Razorpay/SMTP credentials, production migrations and owner bootstrap, backend host access, Vercel rename/deploy, real-phone check, and backup/restore setup remain production tasks requiring owner input or account access.
+- 2026-12-12: Production readiness implementation completed locally per `DOCX/Production_Readiness_Plan.docx`. Added optional member email, seven-day payment-link expiry with pending-link expiration, capture-only `ONL-<payment-id>` receipts, trainer-attributed WhatsApp reminder logs, optional member email reminders, and Resend-first email delivery with SMTP fallback. Updated deployment/payment docs and ignored supplied reference files. Migration `20261212200000_production_readiness` was applied only to disposable Docker PostgreSQL `ironlog_test`; Prisma validate/generate passed; 71/71 backend tests, frontend production build, `npm audit` (zero vulnerabilities), and `git diff --check` passed. Production Neon/hosting deployment and live tests were not performed.
+- 2026-12-12: Production release gates still require owner-entered bootstrap/contact and alert email, Neon staging branch and tested restore window, Render/Vercel account settings and backend hostname for the `/api` rewrite, verified Resend sender/DNS, Razorpay test credentials and webhook, accountant approval of online receipt numbering, and real Android/iPhone smoke checks. No credentials should be sent in chat.

@@ -7,7 +7,7 @@ const { extendMembershipSchema } = require('../validators/members');
 const { createPaymentLink, fulfillCapturedPayment, verifyRazorpaySignature } = require('../services/payments');
 
 const router = express.Router();
-const paymentLinkSchema = extendMembershipSchema.omit({ payment_mode: true }).extend({ member_id: z.coerce.number().int().positive() })
+const paymentLinkSchema = extendMembershipSchema.omit({ payment_mode: true, receipt_no: true }).extend({ member_id: z.coerce.number().int().positive() })
   .superRefine((value, ctx) => { if (value.plan_name === 'custom' && !value.custom_days) ctx.addIssue({ code: 'custom', message: 'Custom plan needs custom_days', path: ['custom_days'] }); });
 
 router.post('/webhook', async (req, res) => {
@@ -34,7 +34,7 @@ router.post('/links', async (req, res, next) => {
   if (!parsed.success) return res.status(400).json({ error: 'Invalid request body', details: parsed.error.flatten() });
   try {
     const data = parsed.data;
-    const link = await createPaymentLink({ memberId: data.member_id, receiptNo: data.receipt_no, planName: data.plan_name,
+    const link = await createPaymentLink({ memberId: data.member_id, planName: data.plan_name,
       customDays: data.custom_days, amount: data.amount });
     return res.status(201).json(link);
   } catch (error) { return next(error); }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link, useLocation } from 'react-router-dom';
-import { adminMembersApi, formatIstDate, paymentApi } from '../../api/client';
+import { alertsApi, adminMembersApi, formatIstDate, paymentApi } from '../../api/client';
 import { AdminNav } from './Dashboard';
 
 export default function MemberDetail() {
@@ -20,19 +20,23 @@ export default function MemberDetail() {
   const [extError, setExtError] = useState('');
   const [extLoading, setExtLoading] = useState(false);
   const [payments, setPayments] = useState([]);
-  const [payForm, setPayForm] = useState({ receipt_no: '', plan_name: 'monthly', custom_days: '', amount: '' });
+  const [payForm, setPayForm] = useState({ plan_name: 'monthly', custom_days: '', amount: '' });
   const [payError, setPayError] = useState('');
   const [paymentUrl, setPaymentUrl] = useState('');
   const [notice, setNotice] = useState(location.state?.notice || '');
   const [payLoading, setPayLoading] = useState(false);
+  const [reminders, setReminders] = useState([]);
+  const [reminderError, setReminderError] = useState('');
+  const [whatsAppOpened, setWhatsAppOpened] = useState(false);
 
   const loadMember = () => {
     setLoading(true);
-    Promise.allSettled([adminMembersApi.get(id), paymentApi.forMember(id)])
-      .then(([memberResult, paymentResult]) => {
+    Promise.allSettled([adminMembersApi.get(id), paymentApi.forMember(id), alertsApi.reminderHistory(id)])
+      .then(([memberResult, paymentResult, reminderResult]) => {
         if (memberResult.status === 'fulfilled') setMember(memberResult.value.data);
         else setError('Failed to load member');
         if (paymentResult.status === 'fulfilled') setPayments(paymentResult.value.data.payments);
+        if (reminderResult.status === 'fulfilled') setReminders(reminderResult.value.data.reminders);
       })
       .finally(() => setLoading(false));
   };
@@ -43,10 +47,30 @@ export default function MemberDetail() {
       const result = await paymentApi.createLink({ member_id: Number(id), ...payForm, custom_days: payForm.plan_name === 'custom' ? Number(payForm.custom_days) : undefined, amount: Number(payForm.amount) });
       setPaymentUrl(result.data.url);
       setNotice('Payment link created. Membership activates after Razorpay confirms payment.');
-      setPayments((current) => [{ ...result.data, receiptNo: payForm.receipt_no, planName: payForm.plan_name, amount: Number(payForm.amount), status: 'pending', createdAt: new Date().toISOString() }, ...current]);
-      setPayForm({ receipt_no: '', plan_name: 'monthly', custom_days: '', amount: '' });
+      setPayments((current) => [{ ...result.data, receiptNo: null, planName: payForm.plan_name, amount: Number(payForm.amount), status: 'pending', createdAt: new Date().toISOString() }, ...current]);
+      setPayForm({ plan_name: 'monthly', custom_days: '', amount: '' });
     } catch (err) { setPayError(err.response?.data?.error || 'Could not create payment link'); }
     finally { setPayLoading(false); }
+  };
+
+  const openWhatsAppReminder = () => {
+    if (!member?.mobile) return;
+    const digits = member.mobile.replace(/\D/g, '');
+    const phone = digits.length === 10 ? `91${digits}` : digits;
+    const expiry = member.memberships?.[0]?.endDate ? formatIstDate(member.memberships[0].endDate) : 'not currently recorded';
+    const message = `Hi ${member.name}, your IronLog membership expires on ${expiry}. Please contact the trainer to renew.`;
+    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
+    setWhatsAppOpened(true);
+  };
+
+  const markReminderSent = async () => {
+    setReminderError('');
+    try {
+      await alertsApi.recordReminder(id);
+      setWhatsAppOpened(false);
+      const result = await alertsApi.reminderHistory(id);
+      setReminders(result.data.reminders);
+    } catch (err) { setReminderError(err.response?.data?.error || 'Could not record reminder'); }
   };
 
   useEffect(() => {
@@ -97,7 +121,7 @@ export default function MemberDetail() {
                   <span style={{ color: 'var(--muted)', fontSize: '1rem' }}>({member.memberCode})</span>
                 </h2>
                 <p style={{ color: 'var(--muted)' }}>
-                  Mobile: {member.mobile} · Age: {member.age ?? '-'} · Sex: {member.sex ?? '-'}
+                Mobile: {member.mobile} · Email: {member.email || '—'} · Age: {member.age ?? '-'} · Sex: {member.sex ?? '-'}
                 </p>
               </div>
               <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
@@ -204,19 +228,26 @@ export default function MemberDetail() {
               )}
             </div>
             <section className="card">
+              <h3>Member reminder</h3>
+              <p style={{ color: 'var(--muted)', margin: '0.4rem 0 0.8rem' }}>Open a pre-filled WhatsApp message, send it, then record it here.</p>
+              {reminderError && <p className="error-text">{reminderError}</p>}
+              <button className="btn btn-secondary" type="button" onClick={openWhatsAppReminder}>Open WhatsApp reminder</button>
+              {whatsAppOpened && <button className="btn btn-primary" type="button" onClick={markReminderSent} style={{ marginLeft: '0.5rem' }}>Mark as sent</button>}
+              {reminders.length > 0 && <ul className="alert-list" style={{ marginTop: '0.75rem' }}>{reminders.map((reminder) => <li key={reminder.id}><span>{reminder.channel} · {reminder.adminName || 'Trainer'}</span><span>{formatIstDate(reminder.createdAt)}</span></li>)}</ul>}
+            </section>
+            <section className="card">
               <h3>Create Razorpay payment link</h3>
-              <p style={{ color: 'var(--muted)', margin: '0.4rem 0 0.8rem' }}>The membership is recorded after Razorpay confirms payment. The receipt number is entered here and reserved for that payment.</p>
+              <p style={{ color: 'var(--muted)', margin: '0.4rem 0 0.8rem' }}>The membership and its receipt number are recorded after Razorpay confirms payment. Unpaid links expire after seven days.</p>
               {payError && <p className="error-text">{payError}</p>}
               {(paymentUrl || location.state?.paymentUrl) && <p role="status">Payment link: <a href={paymentUrl || location.state.paymentUrl} target="_blank" rel="noreferrer">Open link</a> <button className="btn btn-secondary" type="button" onClick={() => navigator.clipboard?.writeText(paymentUrl || location.state.paymentUrl)}>Copy</button></p>}
               <form onSubmit={createLink} className="payment-link-form">
-                <label>Receipt number<input className="input" required maxLength="20" value={payForm.receipt_no} onChange={(e) => setPayForm({ ...payForm, receipt_no: e.target.value })} /></label>
                 <label>Plan<select className="select" value={payForm.plan_name} onChange={(e) => setPayForm({ ...payForm, plan_name: e.target.value })}><option value="monthly">Monthly</option><option value="6 months">6 months</option><option value="yearly">Yearly</option><option value="custom">Custom</option></select></label>
                 {payForm.plan_name === 'custom' && <label>Days<input className="input" type="number" min="1" value={payForm.custom_days} onChange={(e) => setPayForm({ ...payForm, custom_days: e.target.value })} required /></label>}
                 <label>Amount (INR)<input className="input" type="number" min="1" step="0.01" value={payForm.amount} onChange={(e) => setPayForm({ ...payForm, amount: e.target.value })} required /></label>
                 <button className="btn btn-primary" disabled={payLoading}>{payLoading ? 'Creating...' : 'Create payment link'}</button>
               </form>
               <h4 style={{ marginTop: '1rem' }}>Online payments</h4>
-              {payments.length === 0 ? <p>No payment links yet.</p> : <ul className="alert-list">{payments.map((payment) => <li key={payment.id}><span>#{payment.receiptNo} · {payment.planName} · ₹{payment.amount}</span><span>{payment.status}{payment.paymentUrl && payment.status === 'pending' && <> · <a href={payment.paymentUrl} target="_blank" rel="noreferrer">Open</a></>}</span></li>)}</ul>}
+              {payments.length === 0 ? <p>No payment links yet.</p> : <ul className="alert-list">{payments.map((payment) => <li key={payment.id}><span>{payment.receiptNo ? `#${payment.receiptNo}` : 'Receipt after payment'} · {payment.planName} · ₹{payment.amount}</span><span>{payment.status}{payment.paymentUrl && payment.status === 'pending' && <> · <a href={payment.paymentUrl} target="_blank" rel="noreferrer">Open</a></>}</span></li>)}</ul>}
             </section>
           </>
         )}

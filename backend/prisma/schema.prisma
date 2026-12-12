@@ -12,6 +12,7 @@ model Member {
   memberCode    String         @unique @map("member_code") @db.VarChar(20)
   name          String         @db.VarChar(100)
   mobile        String         @db.VarChar(15)
+  email         String?        @db.VarChar(150)
   age           Int?
   sex           String?        @db.Char(1)
   passwordHash  String?        @map("password_hash")
@@ -49,7 +50,7 @@ model Payment {
   provider          String      @default("razorpay") @db.VarChar(30)
   providerOrderId   String?     @unique @map("provider_order_id") @db.VarChar(100)
   providerPaymentId String?     @unique @map("provider_payment_id") @db.VarChar(100)
-  receiptNo         String      @unique @map("receipt_no") @db.VarChar(20)
+  receiptNo         String?     @unique @map("receipt_no") @db.VarChar(20)
   planName          String      @map("plan_name") @db.VarChar(50)
   customDays        Int?        @map("custom_days")
   startDate         DateTime    @map("start_date") @db.Date
@@ -57,6 +58,7 @@ model Payment {
   status            String      @default("pending") @db.VarChar(20)
   paymentMode       String      @default("online") @map("payment_mode") @db.VarChar(10)
   paymentUrl        String?     @map("payment_url")
+  expiresAt         DateTime    @map("expires_at") @db.Timestamptz()
   createdAt         DateTime    @default(now()) @map("created_at") @db.Timestamptz()
   updatedAt         DateTime    @updatedAt @map("updated_at") @db.Timestamptz()
   member            Member      @relation(fields: [memberId], references: [id])
@@ -67,16 +69,19 @@ model Payment {
 }
 
 model Notification {
-  id         Int      @id @default(autoincrement())
-  memberId   Int      @map("member_id")
-  type       String   @db.VarChar(30)
-  targetDate DateTime @map("target_date") @db.Date
-  channel    String   @default("dashboard") @db.VarChar(20)
-  status     String   @default("pending") @db.VarChar(20)
-  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz()
-  member     Member   @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  id               Int      @id @default(autoincrement())
+  memberId         Int      @map("member_id")
+  type             String   @db.VarChar(30)
+  targetDate       DateTime @map("target_date") @db.Date
+  channel          String   @default("dashboard") @db.VarChar(20)
+  status           String   @default("pending") @db.VarChar(20)
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz()
+  createdByAdminId Int?     @map("created_by_admin_id")
+  member           Member   @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  createdByAdmin   Admin?   @relation("AdminNotifications", fields: [createdByAdminId], references: [id], onDelete: SetNull)
 
   @@unique([memberId, type, targetDate])
+  @@index([createdByAdminId])
   @@index([targetDate, type])
   @@map("notifications")
 }
@@ -125,6 +130,7 @@ model Admin {
   sessions            AdminSession[]
   loginChallenges     AdminLoginChallenge[]
   auditLogs           LoginAudit[]
+  notificationsSent   Notification[]        @relation("AdminNotifications")
 
   @@map("admins")
 }

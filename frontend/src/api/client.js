@@ -81,6 +81,8 @@ export const alertsApi = {
   announcement: () => client.get('/alerts/announcements'),
   publishAnnouncement: (data) => client.post('/alerts/announcements', data),
   removeAnnouncement: (id) => client.delete(`/alerts/announcements/${id}`),
+  reminderHistory: (memberId) => client.get(`/alerts/members/${memberId}/reminders`),
+  recordReminder: (memberId) => client.post(`/alerts/members/${memberId}/reminders`, {}),
 };
 
 export default client;

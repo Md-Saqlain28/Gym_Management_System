@@ -20,14 +20,14 @@ const { signStaticMemberQr } = require('../services/qr');
 const router = express.Router();
 router.use(authenticate, requireRole('admin'));
 
-const pendingMemberSchema = createMemberSchema.pick({ member_code: true, name: true, mobile: true, age: true, sex: true });
+const pendingMemberSchema = createMemberSchema.pick({ member_code: true, name: true, mobile: true, email: true, age: true, sex: true });
 
 router.post('/pending-payment', async (req, res, next) => {
   const parsed = pendingMemberSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'Invalid request body', details: parsed.error.flatten() });
   try {
     const data = parsed.data;
-    const member = await prisma.member.create({ data: { memberCode: data.member_code, name: data.name, mobile: data.mobile, age: data.age ?? null, sex: data.sex ?? null } });
+    const member = await prisma.member.create({ data: { memberCode: data.member_code, name: data.name, mobile: data.mobile, email: data.email ?? null, age: data.age ?? null, sex: data.sex ?? null } });
     return res.status(201).json({ member });
   } catch (error) {
     if (error.code === 'P2002') return res.status(409).json({ error: 'Duplicate member_code' });
@@ -64,6 +64,7 @@ router.post('/', async (req, res, next) => {
           memberCode: d.member_code,
           name: d.name,
           mobile: d.mobile,
+          email: d.email ?? null,
           age: d.age ?? null,
           sex: d.sex ?? null,
         },
@@ -129,6 +130,7 @@ router.get('/', async (req, res, next) => {
         memberCode: m.memberCode,
         name: m.name,
         mobile: m.mobile,
+        email: m.email,
         age: m.age,
         sex: m.sex,
         createdAt: m.createdAt,
@@ -185,6 +187,7 @@ router.get('/:id', async (req, res, next) => {
       memberCode: member.memberCode,
       name: member.name,
       mobile: member.mobile,
+      email: member.email,
       age: member.age,
       sex: member.sex,
       createdAt: member.createdAt,

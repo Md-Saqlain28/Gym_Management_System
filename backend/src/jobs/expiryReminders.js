@@ -3,7 +3,24 @@ const nodemailer = require('nodemailer');
 const prisma = require('../config/db');
 const { getTodayIstDate, addDays, isExpiringSoon, isMembershipActive } = require('../services/membership');
 
+async function sendEmail({ to, subject, text }) {
+  if (process.env.RESEND_API_KEY && (process.env.RESEND_FROM_EMAIL || process.env.INVITE_FROM_EMAIL)) {
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST', headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from: process.env.RESEND_FROM_EMAIL || process.env.INVITE_FROM_EMAIL, to: [to], subject, text }),
+    });
+    if (!response.ok) throw new Error(`Resend email failed (${response.status})`);
+    return;
+  }
+  if (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) {
+    const transport = nodemailer.createTransport({ host: process.env.SMTP_HOST, port: Number(process.env.SMTP_PORT) || 587,
+      secure: process.env.SMTP_SECURE === 'true', auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } });
+    await transport.sendMail({ from: process.env.SMTP_FROM || process.env.SMTP_USER, to, subject, text });
+  }
+}
+
 async function runExpiryReminderJob(now = new Date()) {
+  const expiredLinks = await prisma.payment.updateMany({ where: { status: 'pending', expiresAt: { lte: now } }, data: { status: 'expired' } });
   const today = getTodayIstDate(now);
   const yesterday = addDays(today, -1);
   const members = await prisma.member.findMany({ include: { memberships: { orderBy: { endDate: 'desc' }, take: 1 } } });
@@ -22,18 +39,27 @@ async function runExpiryReminderJob(now = new Date()) {
 
   const rows = reminders.length ? await prisma.notification.findMany({ where: {
     status: 'pending', OR: reminders.map(({ memberId, type, targetDate }) => ({ memberId, type, targetDate })),
-  }, include: { member: { select: { name: true, memberCode: true } } } }) : [];
+  }, include: { member: { select: { name: true, memberCode: true, email: true } } } }) : [];
   let emailed = false;
-  if (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS && process.env.OWNER_ALERT_EMAIL && rows.length) {
-    const transport = nodemailer.createTransport({ host: process.env.SMTP_HOST, port: Number(process.env.SMTP_PORT) || 587,
-      secure: process.env.SMTP_SECURE === 'true', auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } });
-    const list = rows.map((row) => `${row.member.name} (${row.member.memberCode}): ${row.type} on ${row.targetDate.toISOString().slice(0, 10)}`).join('\n');
-    await transport.sendMail({ from: process.env.SMTP_FROM || process.env.SMTP_USER, to: process.env.OWNER_ALERT_EMAIL,
-      subject: `IronLog membership alerts (${rows.length})`, text: list });
-    await prisma.notification.updateMany({ where: { id: { in: rows.map((row) => row.id) } }, data: { channel: 'dashboard,email', status: 'sent' } });
-    emailed = true;
+  const mailSentIds = [];
+  for (const row of rows.filter((item) => item.member.email)) {
+    try {
+      await sendEmail({ to: row.member.email, subject: 'IronLog membership reminder',
+        text: `Hi ${row.member.name}, your membership ${row.type === 'expiring' ? 'expires' : 'expired'} on ${row.targetDate.toISOString().slice(0, 10)}. Please contact the trainer to renew.` });
+      mailSentIds.push(row.id);
+    } catch (error) { console.error('Member reminder email failed:', error.message); }
   }
-  return { created: created.count, emailed };
+  if (mailSentIds.length) await prisma.notification.updateMany({ where: { id: { in: mailSentIds } }, data: { channel: 'dashboard,email', status: 'sent' } });
+  const ownerRows = rows.filter((row) => !mailSentIds.includes(row.id));
+  if (process.env.OWNER_ALERT_EMAIL && ownerRows.length) {
+    const list = ownerRows.map((row) => `${row.member.name} (${row.member.memberCode}): ${row.type} on ${row.targetDate.toISOString().slice(0, 10)}`).join('\n');
+    try {
+      await sendEmail({ to: process.env.OWNER_ALERT_EMAIL, subject: `IronLog membership alerts (${ownerRows.length})`, text: list });
+      await prisma.notification.updateMany({ where: { id: { in: ownerRows.map((row) => row.id) } }, data: { channel: 'dashboard,email', status: 'sent' } });
+      emailed = true;
+    } catch (error) { console.error('Owner alert email failed:', error.message); }
+  }
+  return { created: created.count, expiredLinks: expiredLinks.count, emailed };
 }
 
 function scheduleExpiryReminders() {

@@ -9,6 +9,7 @@ export default function AddMember() {
     member_code: '',
     name: '',
     mobile: '',
+    email: '',
     age: '',
     sex: 'M',
     receipt_no: '',
@@ -31,17 +32,18 @@ export default function AddMember() {
     try {
       const payload = {
         ...form,
+        email: form.email || undefined,
         age: form.age ? Number(form.age) : undefined,
         custom_days: form.plan_name === 'custom' ? Number(form.custom_days) : undefined,
         amount: Number(form.amount),
       };
       if (form.payment_mode === 'online') {
-        const created = await adminMembersApi.createPendingPayment({ member_code: form.member_code, name: form.name, mobile: form.mobile, age: payload.age, sex: form.sex });
+        const created = await adminMembersApi.createPendingPayment({ member_code: form.member_code, name: form.name, mobile: form.mobile, email: form.email || undefined, age: payload.age, sex: form.sex });
         const memberId = created.data.member.id;
         let notice = 'Member profile created. Membership will activate when online payment is confirmed.';
         let paymentUrl;
         try {
-          const link = await paymentApi.createLink({ member_id: memberId, receipt_no: form.receipt_no, plan_name: form.plan_name,
+          const link = await paymentApi.createLink({ member_id: memberId, plan_name: form.plan_name,
             custom_days: form.plan_name === 'custom' ? Number(form.custom_days) : undefined, amount: Number(form.amount) });
           paymentUrl = link.data.url;
         } catch (linkError) {
@@ -79,6 +81,10 @@ export default function AddMember() {
               <label>Mobile Number</label>
               <input className="input" name="mobile" value={form.mobile} onChange={handleChange} required />
             </div>
+            <div className="form-group">
+              <label>Email (optional, for expiry reminders)</label>
+              <input className="input" type="email" name="email" value={form.email} onChange={handleChange} />
+            </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
               <div className="form-group">
                 <label>Age</label>
@@ -94,10 +100,10 @@ export default function AddMember() {
               </div>
             </div>
             <hr style={{ margin: '1rem 0', border: 'none', borderTop: '1px solid var(--border)' }} />
-            <div className="form-group">
+            {form.payment_mode !== 'online' ? <div className="form-group">
               <label>Receipt Number</label>
               <input className="input" name="receipt_no" value={form.receipt_no} onChange={handleChange} required />
-            </div>
+            </div> : <p className="payment-receipt-note">A receipt number will be assigned after payment succeeds.</p>}
             <div className="form-group">
               <label>Plan</label>
               <select className="select" name="plan_name" value={form.plan_name} onChange={handleChange}>

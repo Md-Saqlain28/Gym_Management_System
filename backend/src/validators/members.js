@@ -7,6 +7,7 @@ const createMemberSchema = z.object({
   member_code: z.string().trim().min(1).max(20),
   name: z.string().trim().min(1).max(100),
   mobile: z.string().trim().min(8).max(15),
+  email: z.string().trim().email().max(150).optional().nullable(),
   age: z.coerce.number().int().min(10).max(120).optional().nullable(),
   sex: z.enum(['M', 'F', 'O']).optional().nullable(),
   receipt_no: z.string().trim().min(1).max(20),
@@ -21,6 +22,7 @@ const createMemberSchema = z.object({
 const updateMemberSchema = z.object({
   name: z.string().trim().min(1).max(100).optional(),
   mobile: z.string().trim().min(8).max(15).optional(),
+  email: z.string().trim().email().max(150).optional().nullable(),
   age: z.coerce.number().int().min(10).max(120).optional().nullable(),
   sex: z.enum(['M', 'F', 'O']).optional().nullable(),
 });
