@@ -10,7 +10,7 @@ const Members = lazy(() => import('./pages/admin/Members'));
 const AddMember = lazy(() => import('./pages/admin/AddMember'));
 const MemberDetail = lazy(() => import('./pages/admin/MemberDetail'));
 const LiveAttendance = lazy(() => import('./pages/admin/LiveAttendance'));
-const Scanner = lazy(() => import('./pages/admin/Scanner'));
+const MemberScanner = lazy(() => import('./pages/admin/Scanner'));
 const EntranceQR = lazy(() => import('./pages/admin/EntranceQR'));
 const MemberLogin = lazy(() => import('./pages/member/Login'));
 const FirstSetup = lazy(() => import('./pages/member/FirstSetup'));
@@ -76,14 +76,6 @@ export default function App() {
             }
           />
           <Route
-            path="/admin/scanner"
-            element={
-              <ProtectedRoute role="admin">
-                <Scanner />
-              </ProtectedRoute>
-            }
-          />
-          <Route
             path="/admin/entrance-qr"
             element={
               <ProtectedRoute role="admin">
@@ -113,7 +105,7 @@ export default function App() {
             path="/member/scanner"
             element={
               <ProtectedRoute role="member">
-                <Scanner />
+                <MemberScanner />
               </ProtectedRoute>
             }
           />

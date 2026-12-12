@@ -8,7 +8,6 @@ const links = [
   ['Dashboard', '/admin/dashboard', '⌂'],
   ['Members', '/admin/members', '◉'],
   ['Live floor', '/admin/attendance/live', '●'],
-  ['Scanner', '/admin/scanner', '▦'],
   ['Entrance QR', '/admin/entrance-qr', '⌗'],
 ];
 
