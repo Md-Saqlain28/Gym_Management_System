@@ -130,9 +130,11 @@ export default function Landing() {
                 <span className="font-heading" style={{ fontSize: '1.6rem' }}>
                   TRAINER
                 </span>
-                <span aria-hidden="true" style={{ fontSize: '1rem' }}>
-                  🔒
-                </span>
+                <svg className="portal-card-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none">
+                  <rect x="4.5" y="10" width="15" height="11" rx="2" stroke="currentColor" strokeWidth="1.8" />
+                  <path d="M8 10V7a4 4 0 1 1 8 0v3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                  <circle cx="12" cy="15.5" r="1" fill="currentColor" />
+                </svg>
               </div>
               <p style={{ fontSize: '0.85rem', opacity: 0.75 }}>Authorised staff only</p>
             </button>
@@ -150,9 +152,9 @@ export default function Landing() {
                 <span className="font-heading" style={{ fontSize: '1.6rem' }}>
                   MEMBER
                 </span>
-                <span aria-hidden="true" style={{ fontSize: '1rem' }}>
-                  →
-                </span>
+                <svg className="portal-card-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none">
+                  <path d="M4 12h15m-6-6 6 6-6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
               </div>
               <p style={{ fontSize: '0.85rem', opacity: 0.75 }}>Sign in with your member ID</p>
             </button>
