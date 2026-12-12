@@ -357,16 +357,16 @@ body {
 }
 
 [data-theme='light'] {
-  --ink-900: #f0f2ed;
+  --ink-900: #f7f7f5;
   --ink-800: #ffffff;
-  --ink-700: #d8ded6;
-  --ink-500: #657168;
-  --paper-100: #172019;
-  --paper-000: #101711;
-  --title-highlight: #577b21;
-  --portal-heading-highlight: #577b21;
-  --accent-soft: rgba(87, 123, 33, .1);
-  --panel-raised: #f7f8f5;
+  --ink-700: #e5e5e2;
+  --ink-500: #686866;
+  --paper-100: #111111;
+  --paper-000: #111111;
+  --title-highlight: #e11d2e;
+  --portal-heading-highlight: #e11d2e;
+  --accent-soft: rgba(225, 29, 46, .1);
+  --panel-raised: #f0f0ed;
 }
 
 body { font-family: var(--font-body); background: var(--bg-page); color: var(--text-primary); }
@@ -518,5 +518,11 @@ a, button { -webkit-tap-highlight-color: transparent; }
 [data-theme='light'] .member-app-shell .btn-primary { color: #fff; }
 [data-theme='light'] .member-app-shell .nav > strong::before,
 [data-theme='light'] .admin-brand-mark { color: #fff; }
+[data-theme='light'] .member-welcome-card { border-color: color-mix(in srgb,var(--title-highlight) 22%,var(--border-color)); background: linear-gradient(115deg,#ffffff 0%,#f7f7f5 58%,#f0f3f4 100%); }
+[data-theme='light'] .member-welcome-mark { border-color: color-mix(in srgb,var(--title-highlight) 35%,transparent); box-shadow: 0 0 0 14px color-mix(in srgb,var(--title-highlight) 4%,transparent),0 0 0 28px color-mix(in srgb,var(--title-highlight) 3%,transparent); }
+[data-theme='light'] .welcome-orbit { border-color: color-mix(in srgb,var(--title-highlight) 10%,transparent); }
+[data-theme='light'] .member-preview-card .streak-preview-number { color: #b45309; }
+[data-theme='light'] .member-preview-card .streak-preview-number span { color: var(--text-primary); }
+[data-theme='light'] .member-preview-card .preview-visit-action.is-checked-in { background: color-mix(in srgb,var(--title-highlight) 8%,white); color: #b91c1c; }
 
 @media (max-width: 1080px) { .admin-nav-links { justify-content: flex-start; } }
