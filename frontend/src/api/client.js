@@ -39,6 +39,7 @@ export const adminMembersApi = {
   list: (params) => client.get('/admin/members', { params }),
   get: (id) => client.get(`/admin/members/${id}`),
   create: (data) => client.post('/admin/members', data),
+  createPendingPayment: (data) => client.post('/admin/members/pending-payment', data),
   update: (id, data) => client.put(`/admin/members/${id}`, data),
   extend: (id, data) => client.post(`/admin/members/${id}/memberships`, data),
 };
@@ -61,6 +62,25 @@ export const adminAttendanceApi = {
   checkIn: (data) => client.post('/admin/attendance/check-in', data),
   checkOut: (data) => client.post('/admin/attendance/check-out', data),
   entranceQr: () => client.get('/admin/attendance/entrance-qr'),
+};
+
+export const ownerApi = {
+  trainers: () => client.get('/owner/trainers'),
+  inviteTrainer: (data) => client.post('/owner/trainers', data),
+  trainerAction: (id, action) => client.post(`/owner/trainers/${id}/${action}`),
+  audit: (params) => client.get('/owner/audit', { params }),
+};
+
+export const paymentApi = {
+  createLink: (data) => client.post('/payments/links', data),
+  forMember: (id) => client.get(`/payments/members/${id}`),
+};
+
+export const alertsApi = {
+  memberships: () => client.get('/alerts/memberships'),
+  announcement: () => client.get('/alerts/announcements'),
+  publishAnnouncement: (data) => client.post('/alerts/announcements', data),
+  removeAnnouncement: (id) => client.delete(`/alerts/announcements/${id}`),
 };
 
 export default client;

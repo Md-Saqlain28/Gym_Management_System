@@ -2,6 +2,8 @@ const express = require('express');
 const prisma = require('../config/db');
 const authenticate = require('../middleware/auth');
 const requireRole = require('../middleware/requireRole');
+const { z } = require('zod');
+const { scanLimiter } = require('../middleware/rateLimit');
 const { checkInMember, checkOutMember, toggleAttendance } = require('../services/attendance');
 const { verifyQrToken } = require('../services/qr');
 
@@ -25,12 +27,11 @@ router.post('/check-out', authenticate, requireRole('member'), async (req, res, 
   }
 });
 
-router.post('/scan', authenticate, async (req, res, next) => {
+router.post('/scan', scanLimiter, authenticate, async (req, res, next) => {
   try {
-    const { token } = req.body || {};
-    if (!token || typeof token !== 'string') {
-      return res.status(400).json({ error: 'QR token is required' });
-    }
+    const parsed = z.object({ token: z.string().min(1).max(4096) }).safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: 'QR token is required' });
+    const { token } = parsed.data;
 
     const decoded = verifyQrToken(token);
     let targetMemberId;

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { adminMembersApi } from '../../api/client';
+import { adminMembersApi, paymentApi } from '../../api/client';
 import { AdminNav } from './Dashboard';
 
 export default function AddMember() {
@@ -35,8 +35,23 @@ export default function AddMember() {
         custom_days: form.plan_name === 'custom' ? Number(form.custom_days) : undefined,
         amount: Number(form.amount),
       };
-      const res = await adminMembersApi.create(payload);
-      navigate(`/admin/members/${res.data.member.id}`);
+      if (form.payment_mode === 'online') {
+        const created = await adminMembersApi.createPendingPayment({ member_code: form.member_code, name: form.name, mobile: form.mobile, age: payload.age, sex: form.sex });
+        const memberId = created.data.member.id;
+        let notice = 'Member profile created. Membership will activate when online payment is confirmed.';
+        let paymentUrl;
+        try {
+          const link = await paymentApi.createLink({ member_id: memberId, receipt_no: form.receipt_no, plan_name: form.plan_name,
+            custom_days: form.plan_name === 'custom' ? Number(form.custom_days) : undefined, amount: Number(form.amount) });
+          paymentUrl = link.data.url;
+        } catch (linkError) {
+          notice = `Member profile created, but the payment link could not be created: ${linkError.response?.data?.error || 'check Razorpay configuration and retry from the member page'}`;
+        }
+        navigate(`/admin/members/${memberId}`, { state: { notice, paymentUrl } });
+      } else {
+        const res = await adminMembersApi.create(payload);
+        navigate(`/admin/members/${res.data.member.id}`);
+      }
     } catch (err) {
       setError(err.response?.data?.error || 'Failed to create member');
     } finally {

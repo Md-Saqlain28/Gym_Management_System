@@ -1,4 +1,4 @@
-﻿const rateLimit = require('express-rate-limit');
+const { rateLimit } = require('express-rate-limit');
 const prisma = require('../config/db');
 
 const authLimiter = rateLimit({
@@ -29,4 +29,13 @@ const adminLoginIpLimiter = rateLimit({
   },
 });
 
-module.exports = { authLimiter, adminLoginIpLimiter };
+const scanLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: () => process.env.NODE_ENV === 'test',
+  message: { error: 'Too many scan attempts, please try again later' },
+});
+
+module.exports = { authLimiter, adminLoginIpLimiter, scanLimiter };

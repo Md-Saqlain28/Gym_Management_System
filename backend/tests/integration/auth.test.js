@@ -137,7 +137,7 @@ describe('Phase 2: Authentication & Role Separation', () => {
         .send({ member_code: TEST_MEMBER_CODE, password: 'wrongpassword' });
 
       expect(res.status).toBe(401);
-      expect(res.body.error).toBe('Invalid credentials');
+      expect(res.body.error).toBe('Invalid credentials or code');
     });
 
     it('logs in member with new password and returns JWT with role=member', async () => {

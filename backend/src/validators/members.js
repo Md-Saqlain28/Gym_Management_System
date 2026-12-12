@@ -14,7 +14,7 @@ const createMemberSchema = z.object({
   start_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   end_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   custom_days: z.coerce.number().int().min(1).optional(),
-  amount: z.coerce.number().positive(),
+  amount: z.coerce.number().positive().max(99999999.99),
   payment_mode: paymentModeEnum,
 });
 
@@ -29,7 +29,7 @@ const extendMembershipSchema = z.object({
   receipt_no: z.string().trim().min(1).max(20),
   plan_name: planEnum,
   custom_days: z.coerce.number().int().min(1).optional(),
-  amount: z.coerce.number().positive(),
+  amount: z.coerce.number().positive().max(99999999.99),
   payment_mode: paymentModeEnum,
 });
 

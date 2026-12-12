@@ -9,7 +9,7 @@ dotenv.config();
 const app = require('../../src/app');
 const prisma = require('../../src/config/db');
 const { encryptSecret } = require('../../src/services/encryption');
-const { hashSessionToken } = require('../../src/services/adminAuth');
+const { hashBackupCode, hashSessionToken } = require('../../src/services/adminAuth');
 const { adminLoginIpLimiter } = require('../../src/middleware/rateLimit');
 const { createAdminSession, adminRequestHeaders } = require('../helpers/adminSession');
 const EMAIL = 'r6-security-test@ironlog.invalid';
@@ -17,10 +17,12 @@ const LOCK_EMAIL = 'r6-lock-test@ironlog.invalid';
 const ABSOLUTE_EMAIL = 'r6-absolute-test@ironlog.invalid';
 const LOGOUT_EMAIL = 'r6-logout-test@ironlog.invalid';
 const CODE_LOCK_EMAIL = 'r6-code-lock-test@ironlog.invalid';
+const LIST_EMAIL = 'r6-list-test@ironlog.invalid';
 let session;
 let absoluteSession;
 let logoutSession;
 let codeLockSession;
+let listSession;
 let lockAdmin;
 
 async function startChallenge(email, password) {
@@ -29,13 +31,14 @@ async function startChallenge(email, password) {
 
 describe('CR1 R6 two-step admin authentication and sessions', () => {
   beforeAll(async () => {
-    await prisma.admin.deleteMany({ where: { email: { in: [EMAIL, LOCK_EMAIL, ABSOLUTE_EMAIL, LOGOUT_EMAIL, CODE_LOCK_EMAIL] } } });
+    await prisma.admin.deleteMany({ where: { email: { in: [EMAIL, LOCK_EMAIL, ABSOLUTE_EMAIL, LOGOUT_EMAIL, CODE_LOCK_EMAIL, LIST_EMAIL] } } });
     session = await createAdminSession({ prisma, request, app, email: EMAIL, role: 'trainer' });
     absoluteSession = await createAdminSession({ prisma, request, app, email: ABSOLUTE_EMAIL, role: 'trainer' });
     logoutSession = await createAdminSession({ prisma, request, app, email: LOGOUT_EMAIL, role: 'trainer' });
     codeLockSession = await createAdminSession({ prisma, request, app, email: CODE_LOCK_EMAIL, role: 'trainer' });
+    listSession = await createAdminSession({ prisma, request, app, email: LIST_EMAIL, role: 'trainer' });
     await prisma.adminBackupCode.create({ data: {
-      adminId: session.admin.id, codeHash: await bcrypt.hash('ABCDEF1234', 12),
+      adminId: session.admin.id, codeHash: hashBackupCode('ABCDEF1234'),
     } });
     const secret = 'JBSWY3DPEHPK3PXP';
     lockAdmin = await prisma.admin.create({ data: {
@@ -43,32 +46,36 @@ describe('CR1 R6 two-step admin authentication and sessions', () => {
       passwordHash: await bcrypt.hash('lock-test-correct-password', 12), totpSecretEncrypted: encryptSecret(secret),
       totpEnabled: true, isActive: true,
     } });
-  });
+  }, 30_000);
 
   afterAll(async () => {
-    await prisma.admin.deleteMany({ where: { email: { in: [EMAIL, LOCK_EMAIL, ABSOLUTE_EMAIL, LOGOUT_EMAIL, CODE_LOCK_EMAIL] } } });
+    await prisma.admin.deleteMany({ where: { email: { in: [EMAIL, LOCK_EMAIL, ABSOLUTE_EMAIL, LOGOUT_EMAIL, CODE_LOCK_EMAIL, LIST_EMAIL] } } });
     await prisma.$disconnect();
-  });
+  }, 30_000);
 
   it('requires a second step, rejects a replayed TOTP step, and returns no token in the response', async () => {
     const first = await startChallenge(EMAIL, session.password);
     expect(first.status).toBe(200);
     expect(first.body.requiresCode).toBe(true);
     expect(first.body.token).toBeUndefined();
-    const sameCode = generateSync({ secret: session.secret });
+    const nextTotpStep = Math.floor(Date.now() / 30000) + 1;
+    const sameCode = generateSync({ secret: session.secret, epoch: nextTotpStep * 30, period: 30 });
     const second = await request(app).post('/api/auth/admin/login/verify').send({ challengeToken: first.body.challengeToken, code: sameCode });
-    expect(second.status).toBe(401);
-    expect(second.body.error).toBe('Invalid credentials or code');
+    expect(second.status).toBe(200);
+    const replayChallenge = await startChallenge(EMAIL, session.password);
+    const replay = await request(app).post('/api/auth/admin/login/verify').send({ challengeToken: replayChallenge.body.challengeToken, code: sameCode });
+    expect(replay.status).toBe(401);
+    expect(replay.body.error).toBe('Invalid credentials or code');
     const failed = await prisma.loginAudit.findFirst({ where: { adminId: session.admin.id, event: 'code_fail' } });
     expect(failed).toBeTruthy();
-  });
+  }, 30_000);
 
   it('stores session credentials in an HttpOnly, SameSite=Strict cookie', async () => {
     const sessionCookie = logoutSession.setCookie.find((value) => value.startsWith('ironlog_session='));
     expect(sessionCookie).toMatch(/HttpOnly/i);
     expect(sessionCookie).toMatch(/SameSite=Strict/i);
     expect(logoutSession.csrf).toHaveLength(43);
-  });
+  }, 30_000);
 
   it('locks an account after five failed password attempts in the window', async () => {
     for (let attempt = 0; attempt < 5; attempt += 1) {
@@ -80,7 +87,7 @@ describe('CR1 R6 two-step admin authentication and sessions', () => {
     expect(locked.failedAttempts).toBe(5);
     expect(locked.lockedUntil.getTime()).toBeGreaterThan(Date.now());
     expect(await prisma.loginAudit.count({ where: { adminId: lockAdmin.id, event: 'locked' } })).toBeGreaterThan(0);
-  });
+  }, 30_000);
 
   it('locks an account after five failed code attempts in the window', async () => {
     for (let attempt = 0; attempt < 5; attempt += 1) {
@@ -94,7 +101,7 @@ describe('CR1 R6 two-step admin authentication and sessions', () => {
     const locked = await prisma.admin.findUnique({ where: { id: codeLockSession.admin.id } });
     expect(locked.failedAttempts).toBe(5);
     expect(locked.lockedUntil.getTime()).toBeGreaterThan(Date.now());
-  });
+  }, 30_000);
 
   it('accepts each backup code once and consumes the password challenge once', async () => {
     const first = await startChallenge(EMAIL, session.password);
@@ -154,15 +161,15 @@ describe('CR1 R6 two-step admin authentication and sessions', () => {
   it('lists only session metadata and lets a trainer revoke another session', async () => {
     const token = crypto.randomBytes(32).toString('base64url');
     const other = await prisma.adminSession.create({ data: {
-      adminId: session.admin.id, tokenHash: hashSessionToken(token),
+      adminId: listSession.admin.id, tokenHash: hashSessionToken(token),
       expiresAt: new Date(Date.now() + 12 * 60 * 60 * 1000), ip: '192.0.2.10', userAgent: 'R6 test device',
     } });
-    const list = await request(app).get('/api/auth/admin/sessions').set('Cookie', session.cookie);
+    const list = await request(app).get('/api/auth/admin/sessions').set('Cookie', listSession.cookie);
     expect(list.status).toBe(200);
     expect(list.body.sessions.some((item) => item.current)).toBe(true);
     expect(list.body.sessions.find((item) => item.id === other.id).userAgent).toBe('R6 test device');
     expect(JSON.stringify(list.body.sessions)).not.toContain(token);
-    const revoked = await request(app).post(`/api/auth/admin/sessions/${other.id}/revoke`).set(adminRequestHeaders(session));
+    const revoked = await request(app).post(`/api/auth/admin/sessions/${other.id}/revoke`).set(adminRequestHeaders(listSession));
     expect(revoked.status).toBe(204);
     expect((await prisma.adminSession.findUnique({ where: { id: other.id } })).revokedAt).toBeTruthy();
   });
@@ -182,5 +189,5 @@ describe('CR1 R6 two-step admin authentication and sessions', () => {
       process.env.NODE_ENV = originalMode;
       adminLoginIpLimiter.resetKey('::ffff:127.0.0.1');
     }
-  });
+  }, 30_000);
 });

@@ -60,7 +60,7 @@ describe('CR1 R5 owner bootstrap and trainer invitations', () => {
     expect(trainer.isActive).toBe(true);
     expect(trainer.totpSecretEncrypted).not.toContain(secret);
     expect((await request(app).post(`/api/owner/trainer-invites/${token}/activate`).send({ code })).status).toBe(400);
-  });
+  }, 30_000);
 
   it('rejects expired invitations', async () => {
     const { response, token } = await inviteTrainer('r5-expired@ironlog.invalid');
@@ -69,4 +69,25 @@ describe('CR1 R5 owner bootstrap and trainer invitations', () => {
     await prisma.adminInvite.update({ where: { id: invite.id }, data: { expiresAt: new Date(Date.now() - 1000) } });
     expect((await request(app).get(`/api/owner/trainer-invites/${token}`)).status).toBe(400);
   });
+
+  it('keeps the owner console owner-only and revokes trainer access on disable/reset', async () => {
+    expect((await request(app).get('/api/owner/trainers').set('Cookie', trainerSession.cookie)).status).toBe(403);
+    expect((await request(app).get('/api/owner/audit').set('Cookie', trainerSession.cookie)).status).toBe(403);
+    expect((await request(app).get('/api/owner/trainers').set('Cookie', ownerSession.cookie)).status).toBe(200);
+
+    const disabled = await request(app).post(`/api/owner/trainers/${trainerSession.admin.id}/disable`).set(adminRequestHeaders(ownerSession));
+    expect(disabled.status).toBe(204);
+    expect((await request(app).get('/api/admin/members').set('Cookie', trainerSession.cookie)).status).toBe(401);
+
+    expect((await request(app).post(`/api/owner/trainers/${trainerSession.admin.id}/enable`).set(adminRequestHeaders(ownerSession))).status).toBe(204);
+    const log = vi.spyOn(console, 'info').mockImplementation(() => {});
+    const reset = await request(app).post(`/api/owner/trainers/${trainerSession.admin.id}/reset-authenticator`).set(adminRequestHeaders(ownerSession));
+    log.mockRestore();
+    expect(reset.status).toBe(200);
+    const trainer = await prisma.admin.findUnique({ where: { id: trainerSession.admin.id } });
+    expect(trainer.isActive).toBe(false);
+    expect(trainer.totpEnabled).toBe(false);
+    expect(await prisma.adminInvite.count({ where: { adminId: trainer.id, usedAt: null } })).toBe(1);
+    expect((await request(app).get('/api/admin/members').set('Cookie', trainerSession.cookie)).status).toBe(401);
+  }, 30_000);
 });

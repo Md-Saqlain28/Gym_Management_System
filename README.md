@@ -11,7 +11,7 @@ Train. Track. Return. — Web-based gym attendance, membership, streak, QR check
    copy .env.example .env
    # Update DATABASE_URL, JWT_SECRET, and ENCRYPTION_KEY in backend/.env
    # Generate ENCRYPTION_KEY locally: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-   npx prisma migrate dev
+   npx prisma migrate deploy
    npm run owner:create
    npm run dev
    ```
@@ -21,9 +21,27 @@ Train. Track. Return. — Web-based gym attendance, membership, streak, QR check
 
    If the owner loses account access, a developer with server environment access can run `npm run owner:recover`, confirm `RECOVER OWNER`, and set a new password and authenticator. This is the only recovery path that bypasses 2FA. It revokes all owner sessions and records a recovery event in `login_audit`. The setup secret appears only in that local terminal; keep it out of chat, email, and the repository.
 
+## Payments and reminders
+
+Cash, UPI, and card memberships can be recorded manually. Online payments use Razorpay Payment Links. Put test-mode `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, and `RAZORPAY_WEBHOOK_SECRET` in the backend environment. Configure Razorpay to send `payment.captured` events to `https://<backend-domain>/api/payments/webhook`. The signed webhook checks the amount and creates the membership once. The trainer supplies the receipt number before making a link; it is reserved and cannot be reused. New online members are saved without an active membership until payment is confirmed.
+
+The backend schedules expiry reminders at 09:00 Asia/Kolkata. Dashboard alerts work without email credentials. To send a daily email digest to the gym owner, configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, and `OWNER_ALERT_EMAIL`. Do not put real keys or credentials in this repository.
+
+## Production release notes
+
+Set `CORS_ORIGIN` to the exact frontend origin, `FRONTEND_URL` to the frontend base URL, and `VITE_API_URL` to the backend `/api` URL in the Vercel project settings. Set the backend environment variables in the backend host dashboard. Apply pending migrations only after confirming the target database and owner bootstrap plan; the owner migration disables legacy admin rows that have no owner contact details.
+
+For database recovery, enable the backup/PITR option available for the production Neon project, record the retention window, and periodically test restoring to a separate database before relying on it. Never test restoration against the live database.
+
+The service worker caches only the app shell and static assets. API responses and member information are never cached, so member actions still need a network connection.
+
 ## Integration Test Database
 
-Integration tests create and delete test accounts, memberships, attendance records, and audit entries. Run them only against a disposable PostgreSQL test database, never the live Neon URL. Point `DATABASE_URL` at that test database, apply migrations with `npx prisma migrate deploy`, then run `npm test` from `backend`. In PowerShell, restore the usual value afterward with `Remove-Item Env:DATABASE_URL`.
+Integration tests create and delete test accounts, memberships, attendance, payment and reminder records, and audit entries. Run them only against a disposable PostgreSQL test database, never the live Neon URL. Point `DATABASE_URL` at that test database, apply migrations with `npx prisma migrate deploy`, then run `npm test` from `backend`. In PowerShell, restore the usual value afterward with `Remove-Item Env:DATABASE_URL`.
+
+For a local Docker test database, start Docker Desktop and run a disposable PostgreSQL container on a local-only port. Keep the test database separate from every production connection string.
+
+Frontend smoke check: run `npm run build` from `frontend`. The Vite build produces a standalone scanner bundle and a small initial application bundle.
 
 ## Status
 

@@ -8,18 +8,20 @@ datasource db {
 }
 
 model Member {
-  id           Int          @id @default(autoincrement())
-  memberCode   String       @unique @map("member_code") @db.VarChar(20)
-  name         String       @db.VarChar(100)
-  mobile       String       @db.VarChar(15)
-  age          Int?
-  sex          String?      @db.Char(1)
-  passwordHash String?      @map("password_hash")
-  otpHash      String?      @map("otp_hash")
-  otpExpiresAt DateTime?    @map("otp_expires_at") @db.Timestamptz()
-  createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz()
-  memberships  Membership[]
-  attendance   Attendance[]
+  id            Int            @id @default(autoincrement())
+  memberCode    String         @unique @map("member_code") @db.VarChar(20)
+  name          String         @db.VarChar(100)
+  mobile        String         @db.VarChar(15)
+  age           Int?
+  sex           String?        @db.Char(1)
+  passwordHash  String?        @map("password_hash")
+  otpHash       String?        @map("otp_hash")
+  otpExpiresAt  DateTime?      @map("otp_expires_at") @db.Timestamptz()
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz()
+  memberships   Membership[]
+  attendance    Attendance[]
+  payments      Payment[]
+  notifications Notification[]
 
   @@map("members")
 }
@@ -35,8 +37,60 @@ model Membership {
   paymentMode String?  @map("payment_mode") @db.VarChar(10)
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz()
   member      Member   @relation(fields: [memberId], references: [id])
+  payment     Payment?
 
   @@map("memberships")
+}
+
+model Payment {
+  id                Int         @id @default(autoincrement())
+  memberId          Int         @map("member_id")
+  membershipId      Int?        @unique @map("membership_id")
+  provider          String      @default("razorpay") @db.VarChar(30)
+  providerOrderId   String?     @unique @map("provider_order_id") @db.VarChar(100)
+  providerPaymentId String?     @unique @map("provider_payment_id") @db.VarChar(100)
+  receiptNo         String      @unique @map("receipt_no") @db.VarChar(20)
+  planName          String      @map("plan_name") @db.VarChar(50)
+  customDays        Int?        @map("custom_days")
+  startDate         DateTime    @map("start_date") @db.Date
+  amount            Decimal     @db.Decimal(10, 2)
+  status            String      @default("pending") @db.VarChar(20)
+  paymentMode       String      @default("online") @map("payment_mode") @db.VarChar(10)
+  paymentUrl        String?     @map("payment_url")
+  createdAt         DateTime    @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt         DateTime    @updatedAt @map("updated_at") @db.Timestamptz()
+  member            Member      @relation(fields: [memberId], references: [id])
+  membership        Membership? @relation(fields: [membershipId], references: [id])
+
+  @@index([memberId, status])
+  @@map("payments")
+}
+
+model Notification {
+  id         Int      @id @default(autoincrement())
+  memberId   Int      @map("member_id")
+  type       String   @db.VarChar(30)
+  targetDate DateTime @map("target_date") @db.Date
+  channel    String   @default("dashboard") @db.VarChar(20)
+  status     String   @default("pending") @db.VarChar(20)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz()
+  member     Member   @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@unique([memberId, type, targetDate])
+  @@index([targetDate, type])
+  @@map("notifications")
+}
+
+model Announcement {
+  id        Int       @id @default(autoincrement())
+  message   String    @db.VarChar(500)
+  startsAt  DateTime  @default(now()) @map("starts_at") @db.Timestamptz()
+  endsAt    DateTime? @map("ends_at") @db.Timestamptz()
+  createdBy Int       @map("created_by")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz()
+
+  @@index([startsAt, endsAt])
+  @@map("announcements")
 }
 
 model Attendance {
@@ -50,22 +104,22 @@ model Attendance {
 }
 
 model Admin {
-  id                  Int               @id @default(autoincrement())
-  username            String?           @unique @db.VarChar(50)
-  fullName            String?           @map("full_name") @db.VarChar(100)
-  email               String?           @unique @db.VarChar(150)
-  mobile              String?           @db.VarChar(20)
-  role                String            @default("trainer") @db.VarChar(20)
-  passwordHash        String?           @map("password_hash")
-  mustChangePassword  Boolean           @default(false) @map("must_change_password")
-  totpSecretEncrypted String?           @map("totp_secret_encrypted")
-  totpEnabled         Boolean           @default(false) @map("totp_enabled")
-  lastTotpStep        Int?              @map("last_totp_step")
-  isActive            Boolean           @default(true) @map("is_active")
-  failedAttempts      Int               @default(0) @map("failed_attempts")
-  lockedUntil         DateTime?         @map("locked_until") @db.Timestamptz()
-  createdBy           Int?              @map("created_by")
-  createdAt           DateTime          @default(now()) @map("created_at") @db.Timestamptz()
+  id                  Int                   @id @default(autoincrement())
+  username            String?               @unique @db.VarChar(50)
+  fullName            String?               @map("full_name") @db.VarChar(100)
+  email               String?               @unique @db.VarChar(150)
+  mobile              String?               @db.VarChar(20)
+  role                String                @default("trainer") @db.VarChar(20)
+  passwordHash        String?               @map("password_hash")
+  mustChangePassword  Boolean               @default(false) @map("must_change_password")
+  totpSecretEncrypted String?               @map("totp_secret_encrypted")
+  totpEnabled         Boolean               @default(false) @map("totp_enabled")
+  lastTotpStep        Int?                  @map("last_totp_step")
+  isActive            Boolean               @default(true) @map("is_active")
+  failedAttempts      Int                   @default(0) @map("failed_attempts")
+  lockedUntil         DateTime?             @map("locked_until") @db.Timestamptz()
+  createdBy           Int?                  @map("created_by")
+  createdAt           DateTime              @default(now()) @map("created_at") @db.Timestamptz()
   invites             AdminInvite[]
   backupCodes         AdminBackupCode[]
   sessions            AdminSession[]
@@ -121,8 +175,8 @@ model AdminLoginChallenge {
   createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz()
   admin     Admin     @relation(fields: [adminId], references: [id], onDelete: Cascade)
 
-  @@map("admin_login_challenges")
   @@index([adminId, expiresAt], map: "admin_login_challenges_admin_expires_idx")
+  @@map("admin_login_challenges")
 }
 
 model LoginAudit {

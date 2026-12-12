@@ -20,10 +20,26 @@ const { signStaticMemberQr } = require('../services/qr');
 const router = express.Router();
 router.use(authenticate, requireRole('admin'));
 
-function getMemberStatus(latestMembership, todayIst) {
-  if (!latestMembership) return 'expired';
+const pendingMemberSchema = createMemberSchema.pick({ member_code: true, name: true, mobile: true, age: true, sex: true });
+
+router.post('/pending-payment', async (req, res, next) => {
+  const parsed = pendingMemberSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: 'Invalid request body', details: parsed.error.flatten() });
+  try {
+    const data = parsed.data;
+    const member = await prisma.member.create({ data: { memberCode: data.member_code, name: data.name, mobile: data.mobile, age: data.age ?? null, sex: data.sex ?? null } });
+    return res.status(201).json({ member });
+  } catch (error) {
+    if (error.code === 'P2002') return res.status(409).json({ error: 'Duplicate member_code' });
+    return next(error);
+  }
+});
+
+function getMemberStatus(latestMembership, todayIst, hasPendingPayment = false) {
+  if (!latestMembership) return hasPendingPayment ? 'pending-payment' : 'expired';
   if (isExpiringSoon(latestMembership.endDate, todayIst, 7)) return 'expiring';
   if (isMembershipActive(latestMembership.endDate, todayIst)) return 'active';
+  if (hasPendingPayment) return 'pending-payment';
   return 'expired';
 }
 
@@ -35,6 +51,7 @@ router.post('/', async (req, res, next) => {
     }
 
     const d = parsed.data;
+    if (await prisma.payment.findUnique({ where: { receiptNo: d.receipt_no } })) return res.status(409).json({ error: 'Duplicate receipt_no' });
     const todayIst = getTodayIstDate();
     const startDate = d.start_date ? toUtcDateOnly(d.start_date) : todayIst;
     const endDate = d.end_date
@@ -79,6 +96,8 @@ router.post('/', async (req, res, next) => {
 router.get('/', async (req, res, next) => {
   try {
     const { search, status } = req.query;
+    if (status && !['active', 'expiring', 'expired', 'pending-payment'].includes(String(status))) return res.status(400).json({ error: 'Invalid status filter' });
+    if (search && String(search).length > 100) return res.status(400).json({ error: 'Search must be 100 characters or fewer' });
     const where = search
       ? {
           OR: [
@@ -96,6 +115,7 @@ router.get('/', async (req, res, next) => {
           orderBy: { endDate: 'desc' },
           take: 1,
         },
+        payments: { where: { status: 'pending' }, orderBy: { createdAt: 'desc' }, take: 1, select: { id: true } },
       },
       orderBy: { createdAt: 'desc' },
     });
@@ -103,7 +123,7 @@ router.get('/', async (req, res, next) => {
     const todayIst = getTodayIstDate();
     const enriched = members.map((m) => {
       const latestMembership = m.memberships[0] || null;
-      const memberStatus = getMemberStatus(latestMembership, todayIst);
+      const memberStatus = getMemberStatus(latestMembership, todayIst, m.payments.length > 0);
       return {
         id: m.id,
         memberCode: m.memberCode,
@@ -122,6 +142,7 @@ router.get('/', async (req, res, next) => {
       active: enriched.filter((m) => m.status === 'active' || m.status === 'expiring').length,
       expiring: enriched.filter((m) => m.status === 'expiring').length,
       expired: enriched.filter((m) => m.status === 'expired').length,
+      pendingPayment: enriched.filter((m) => m.status === 'pending-payment').length,
     };
 
     const filtered = status
@@ -225,6 +246,7 @@ router.post('/:id/memberships', async (req, res, next) => {
     }
 
     const d = parsed.data;
+    if (await prisma.payment.findUnique({ where: { receiptNo: d.receipt_no } })) return res.status(409).json({ error: 'Duplicate receipt_no' });
     const todayIst = getTodayIstDate();
     const currentEndDate = member.memberships[0]?.endDate || null;
     const startDate = calculateExtensionStartDate(currentEndDate, todayIst);

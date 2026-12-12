@@ -12,19 +12,24 @@ const attendanceRoutes = require('./routes/attendance');
 const adminAttendanceRoutes = require('./routes/adminAttendance');
 const memberRoutes = require('./routes/member');
 const ownerRoutes = require('./routes/owner');
+const paymentRoutes = require('./routes/payments');
+const alertRoutes = require('./routes/alerts');
 
 const app = express();
 if (process.env.NODE_ENV === 'production') app.set('trust proxy', 1);
 
 app.use(helmet());
+if (process.env.NODE_ENV === 'production') {
+  app.use((req, res, next) => req.secure ? next() : res.status(403).json({ error: 'HTTPS is required' }));
+}
 app.use(
   cors({
     origin: process.env.CORS_ORIGIN || 'http://localhost:5173',
     credentials: true,
   })
 );
-app.use(morgan('dev'));
-app.use(express.json());
+app.use(morgan(':method :status :response-time ms'));
+app.use(express.json({ verify: (req, res, buffer) => { req.rawBody = Buffer.from(buffer); } }));
 app.use(csrfProtection);
 
 app.get('/api/health', async (req, res, next) => {
@@ -39,6 +44,8 @@ app.get('/api/health', async (req, res, next) => {
 app.use('/api/auth/admin', noStore);
 app.use('/api/auth', authRoutes);
 app.use('/api/owner', noStore, ownerRoutes);
+app.use('/api/payments', noStore, paymentRoutes);
+app.use('/api/alerts', noStore, alertRoutes);
 app.use('/api/admin/members', noStore, adminMemberRoutes);
 app.use('/api/attendance', noStore, attendanceRoutes);
 app.use('/api/admin/attendance', noStore, adminAttendanceRoutes);

@@ -1,5 +1,4 @@
 ﻿const crypto = require('node:crypto');
-const bcrypt = require('bcryptjs');
 const prisma = require('../config/db');
 const { decryptSecret } = require('./encryption');
 const { generateSync } = require('otplib');
@@ -8,6 +7,7 @@ const FAILURE_EVENTS = ['password_fail', 'code_fail'];
 const FAILURE_WINDOW_MS = 15 * 60 * 1000;
 const DUMMY_PASSWORD_HASH = '$2b$12$RnXwzbZUKMFp7w0wgkGf7uA5CrMx5e65Y6cZPY5Ry8QojHDscHFWa';
 const hashSessionToken = (token) => crypto.createHash('sha256').update(token).digest('hex');
+const hashBackupCode = (code) => crypto.createHash('sha256').update(code.trim().toUpperCase()).digest('hex');
 const metadata = (req) => ({ ip: (req.ip || '').slice(0, 64) || null, userAgent: req.get('user-agent') || null });
 
 async function audit(emailAttempted, adminId, event, req, tx = prisma) {
@@ -55,9 +55,11 @@ function matchingTotpStep(secret, code, lastTotpStep, now = Date.now()) {
 
 async function verifyBackupCode(adminId, code) {
   if (typeof code !== 'string' || code.length > 32) return null;
+  const candidate = Buffer.from(hashBackupCode(code), 'hex');
   const unused = await prisma.adminBackupCode.findMany({ where: { adminId, usedAt: null } });
   for (const entry of unused) {
-    if (await bcrypt.compare(code.trim().toUpperCase(), entry.codeHash)) return entry.id;
+    if (!/^[a-f0-9]{64}$/i.test(entry.codeHash)) continue;
+    if (crypto.timingSafeEqual(candidate, Buffer.from(entry.codeHash, 'hex'))) return entry.id;
   }
   return null;
 }
@@ -115,6 +117,6 @@ function cookieValue(req, name) {
 }
 
 module.exports = {
-  DUMMY_PASSWORD_HASH, FAILURE_WINDOW_MS, audit, cookieValue, hashSessionToken,
+  DUMMY_PASSWORD_HASH, FAILURE_WINDOW_MS, audit, cookieValue, hashBackupCode, hashSessionToken,
   issueAdminSession, matchingTotpStep, recordFailure, verifyBackupCode,
 };

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { attendanceApi, memberApi, formatIstDate } from '../../api/client';
+import { alertsApi, attendanceApi, memberApi, formatIstDate } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import StreakCalendar from '../../components/StreakCalendar';
 import { APP_NAME } from '../../config/app';
@@ -12,6 +12,7 @@ export default function MemberHome() {
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [announcement, setAnnouncement] = useState(null);
 
   const loadMe = () => {
     memberApi
@@ -23,6 +24,7 @@ export default function MemberHome() {
 
   useEffect(() => {
     loadMe();
+    alertsApi.announcement().then((res) => setAnnouncement(res.data.announcement)).catch(() => {});
   }, []);
 
   const handleCheckIn = async () => {
@@ -31,6 +33,7 @@ export default function MemberHome() {
     setActionLoading(true);
     try {
       await attendanceApi.checkIn();
+      if (window.matchMedia?.('(pointer: coarse)').matches) window.navigator.vibrate?.(35);
       setMessage('Checked in successfully!');
       setRefreshKey((k) => k + 1);
       loadMe();
@@ -47,6 +50,7 @@ export default function MemberHome() {
     setActionLoading(true);
     try {
       await attendanceApi.checkOut();
+      if (window.matchMedia?.('(pointer: coarse)').matches) window.navigator.vibrate?.(35);
       setMessage('Checked out successfully!');
       setRefreshKey((k) => k + 1);
       loadMe();
@@ -59,6 +63,7 @@ export default function MemberHome() {
 
   const membership = profile?.membership;
   const streaks = profile?.streaks;
+  const streakMilestones = [100, 30, 7].filter((days) => (streaks?.currentStreak || 0) >= days);
 
   return (
     <div>
@@ -69,6 +74,7 @@ export default function MemberHome() {
         </button>
       </nav>
       <div className="container" style={{ maxWidth: 540 }}>
+        {announcement && <div className="announcement-banner" role="status">{announcement.message}</div>}
         {loading ? (
           <p>Loading...</p>
         ) : (
@@ -96,7 +102,7 @@ export default function MemberHome() {
                 <p style={{ color: 'var(--muted)', marginBottom: '1rem' }}>No membership on record.</p>
               )}
 
-              {message && <p style={{ color: 'var(--success)', marginBottom: '0.75rem', fontWeight: 600 }}>{message}</p>}
+              {message && <p className="checkin-success" style={{ color: 'var(--success)', marginBottom: '0.75rem', fontWeight: 600 }} role="status">✓ {message}</p>}
               {error && <p className="error-text">{error}</p>}
 
               <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
@@ -128,6 +134,7 @@ export default function MemberHome() {
                 <div className="stat-label">Longest Streak (days)</div>
               </div>
             </div>
+            {streakMilestones.length > 0 && <div className="card" role="status"><strong>Streak milestone{streakMilestones.length > 1 ? 's' : ''} reached:</strong> {streakMilestones.map((days) => `${days} days`).join(' · ')}</div>}
 
             <StreakCalendar refreshKey={refreshKey} />
           </>
