@@ -189,6 +189,7 @@ export default function Landing() {
                 {portal === 'trainer' && challengeToken ? (
                   <Input
                     label="Authenticator or backup code"
+                    error={error}
                     inputMode="text"
                     autoComplete="one-time-code"
                     value={authCode}
@@ -219,7 +220,7 @@ export default function Landing() {
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  error={error}
+                  error={challengeToken ? '' : error}
                   required
                 />}
                 <Button variant="primary" type="submit" style={{ width: '100%' }} disabled={loading || (portal === 'trainer' && challengeToken && authCode.length < 6)}>
