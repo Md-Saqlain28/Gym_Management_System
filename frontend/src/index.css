@@ -343,17 +343,17 @@ body {
 
 /* IronLog monolithic visual system */
 :root {
-  --ink-900: #090c0a;
-  --ink-800: #111613;
-  --ink-700: #252d27;
-  --ink-500: #8b968e;
-  --paper-100: #edf0eb;
+  --ink-900: #17212b;
+  --ink-800: #202c37;
+  --ink-700: #354654;
+  --ink-500: #a2b0bb;
+  --paper-100: #f0f4f6;
   --paper-000: #ffffff;
   --title-highlight: #c6ed68;
   --portal-heading-highlight: #c6ed68;
   --radius: 8px;
   --accent-soft: rgba(198, 237, 104, .1);
-  --panel-raised: #151b17;
+  --panel-raised: #273541;
 }
 
 [data-theme='light'] {

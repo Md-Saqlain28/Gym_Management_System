@@ -64,7 +64,7 @@ export default function GymBackground() {
           position: 'absolute',
           inset: 0,
           background:
-            'linear-gradient(180deg, rgba(10,10,10,0.65) 0%, rgba(10,10,10,0.82) 100%)',
+            'linear-gradient(180deg, rgba(13,20,29,0.58) 0%, rgba(13,20,29,0.78) 100%)',
         }}
       />
     </div>
