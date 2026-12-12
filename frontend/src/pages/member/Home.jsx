@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { alertsApi, attendanceApi, memberApi, formatIstDate } from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import StreakCalendar from '../../components/StreakCalendar';
@@ -13,6 +14,7 @@ export default function MemberHome() {
   const [actionLoading, setActionLoading] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const [announcement, setAnnouncement] = useState(null);
+  const [accountOpen, setAccountOpen] = useState(false);
 
   const loadMe = () => {
     memberApi
@@ -64,14 +66,27 @@ export default function MemberHome() {
   const membership = profile?.membership;
   const streaks = profile?.streaks;
   const streakMilestones = [100, 30, 7].filter((days) => (streaks?.currentStreak || 0) >= days);
+  const memberName = profile?.member?.name || user?.name || 'Member';
+  const memberCode = profile?.member?.memberCode || user?.memberCode || '';
 
   return (
     <div className="member-app-shell">
       <nav className="nav">
         <strong>{APP_NAME}</strong>
-        <button className="btn btn-secondary" onClick={logout}>
-          Logout
-        </button>
+        <div className="member-account-area">
+          <button className="member-account-trigger" type="button" aria-expanded={accountOpen} aria-controls="member-account-menu" onClick={() => setAccountOpen((open) => !open)}>
+            <span className="member-account-avatar">{memberName.slice(0, 1).toUpperCase()}</span>
+            <span className="member-account-copy"><b>{memberName}</b><small>Member account</small></span>
+            <span className="member-account-chevron" aria-hidden="true">⌄</span>
+          </button>
+          {accountOpen && <div className="member-account-menu" id="member-account-menu">
+            <div className="account-menu-identity"><b>{memberName}</b><span>Member ID · {memberCode || 'Loading'}</span></div>
+            <Link to="/member/home" onClick={() => setAccountOpen(false)}>Dashboard</Link>
+            <Link to="/member/qr" onClick={() => setAccountOpen(false)}>My check-in QR</Link>
+            <Link to="/member/scanner" onClick={() => setAccountOpen(false)}>Scan entrance QR</Link>
+            <button type="button" onClick={logout}>Log out</button>
+          </div>}
+        </div>
       </nav>
       <div className="container" style={{ maxWidth: 540 }}>
         {announcement && <div className="announcement-banner" role="status">{announcement.message}</div>}

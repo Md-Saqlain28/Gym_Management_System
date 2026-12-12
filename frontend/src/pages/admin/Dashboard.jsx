@@ -13,6 +13,8 @@ const links = [
 
 export function AdminNav() {
   const { logout, user } = useAuth();
+  const [accountOpen, setAccountOpen] = useState(false);
+  const displayName = user?.fullName || user?.name || 'Staff';
   return (
     <nav className="admin-nav" aria-label="Admin navigation">
       <Link to="/admin/dashboard" className="admin-brand"><span className="admin-brand-mark">I</span><span>{APP_NAME}<small>TRAINING CLUB</small></span></Link>
@@ -21,7 +23,18 @@ export function AdminNav() {
         <Link to="/admin/members/new" className="admin-nav-add"><span aria-hidden="true">＋</span> Add member</Link>
         {user?.role === 'owner' && <><NavLink to="/owner" className={({ isActive }) => `admin-nav-link owner-nav-link${isActive ? ' is-active' : ''}`}><span aria-hidden="true">◇</span> Owner console</NavLink><NavLink to="/owner/member-preview" className={({ isActive }) => `admin-nav-link owner-nav-link${isActive ? ' is-active' : ''}`}><span aria-hidden="true">◉</span> Member preview</NavLink></>}
       </div>
-      <div className="admin-nav-profile"><span className="admin-avatar">{(user?.fullName || user?.name || 'A').slice(0, 1).toUpperCase()}</span><span className="admin-profile-copy"><b>{user?.fullName || user?.name || 'Staff'}</b><small>{user?.role || 'admin'}</small></span><button className="admin-logout" onClick={logout}>Log out</button></div>
+      <div className="admin-nav-profile">
+        <button className="admin-profile-trigger" type="button" aria-expanded={accountOpen} aria-controls="admin-account-menu" onClick={() => setAccountOpen((open) => !open)}>
+          <span className="admin-avatar">{displayName.slice(0, 1).toUpperCase()}</span>
+          <span className="admin-profile-copy"><b>{displayName}</b><small>{user?.role || 'admin'}</small></span>
+          <span className="admin-profile-chevron" aria-hidden="true">⌄</span>
+        </button>
+        {accountOpen && <div className="admin-profile-menu" id="admin-account-menu">
+          <div className="account-menu-identity"><b>{displayName}</b><span>{user?.email || 'Signed-in staff account'}</span><small>{user?.role || 'admin'}</small></div>
+          {user?.role === 'owner' && <Link to="/owner" onClick={() => setAccountOpen(false)}>Owner console <span aria-hidden="true">→</span></Link>}
+          <button type="button" onClick={logout}>Log out</button>
+        </div>}
+      </div>
     </nav>
   );
 }
