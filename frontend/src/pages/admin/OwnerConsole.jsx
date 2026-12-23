@@ -57,7 +57,7 @@ export default function OwnerConsole() {
   };
 
   return <div><AdminNav /><main className="container owner-console">
-    <p><Link to="/admin/dashboard">← Dashboard</Link></p>
+    <p className="owner-back-row"><Link className="owner-back-link" to="/admin/dashboard"><span className="owner-back-arrow" aria-hidden="true" />Dashboard</Link></p>
     <h1>Owner Console</h1>
     {message && <p className="success-text" role="status">{message}</p>}
     {error && <p className="error-text" role="alert">{error}</p>}

@@ -32,6 +32,7 @@ export function AdminNav() {
         {accountOpen && <div className="admin-profile-menu" id="admin-account-menu">
           <div className="account-menu-identity"><b>{displayName}</b><span>{user?.email || 'Signed-in staff account'}</span><small>{user?.role || 'admin'}</small></div>
           {user?.role === 'owner' && <Link to="/owner" onClick={() => setAccountOpen(false)}>Owner console <span aria-hidden="true">→</span></Link>}
+          <Link to="/owner/member-preview" onClick={() => setAccountOpen(false)}>Member dashboard preview <span aria-hidden="true">→</span></Link>
           <button type="button" onClick={logout}>Log out</button>
         </div>}
       </div>
