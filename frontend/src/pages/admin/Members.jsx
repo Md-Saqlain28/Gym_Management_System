@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { adminMembersApi, formatIstDate } from '../../api/client';
 import { AdminNav } from './Dashboard';
 
 export default function Members() {
+  const [searchParams] = useSearchParams();
   const [members, setMembers] = useState([]);
   const [search, setSearch] = useState('');
-  const [status, setStatus] = useState('');
+  const [status, setStatus] = useState(searchParams.get('status') || '');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -27,7 +28,7 @@ export default function Members() {
   };
 
   useEffect(() => {
-    fetchMembers('', '');
+    fetchMembers('', searchParams.get('status') || '');
   }, []);
 
   const handleSearchSubmit = (e) => {
