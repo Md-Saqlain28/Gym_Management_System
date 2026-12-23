@@ -182,6 +182,12 @@ body {
 
 @media (max-width: 600px) { .owner-filters { flex-direction: column; } .owner-actions { min-width: 220px; } }
 
+/* Manual invitation links */
+.manual-invite-link { display: grid; gap: .45rem; margin-top: .9rem; }
+.manual-invite-link > label { color: var(--text-secondary); font-size: .82rem; }
+.manual-invite-link > div { display: flex; gap: .5rem; }
+.manual-invite-link input { min-width: 0; }
+
 /* Admin dashboard layout, styled with the existing monochrome palette. */
 .admin-shell { min-height: 100vh; background: var(--bg-page); }
 .admin-nav { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 1rem; padding: .72rem clamp(1rem, 3vw, 2.8rem); border-bottom: 1px solid var(--border-color); background: color-mix(in srgb, var(--bg-page) 94%, transparent); backdrop-filter: blur(18px); }
@@ -323,3 +329,4 @@ body {
   .quick-action-list { width: 100%; }
   .quick-action-list .quick-action { flex: 1 1 auto; }
 }
+@media (max-width: 600px) { .manual-invite-link > div { align-items: stretch; flex-direction: column; } }
