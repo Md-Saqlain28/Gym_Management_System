@@ -593,3 +593,6 @@ a, button { -webkit-tap-highlight-color: transparent; }
   .preview-visit-list li { grid-template-columns: 10px 1fr; }
   .preview-visit-list li > span:last-child { grid-column: 2; text-align: left; }
 }
+
+.membership-notice { margin: 0 0 .9rem; padding: .9rem 1rem; border: 1px solid var(--border-color); border-left: 3px solid var(--title-highlight); border-radius: 8px; background: var(--bg-surface); color: var(--text-primary); font-size: .84rem; }
+.membership-notice.is-expired { border-left-style: dashed; }

@@ -3,7 +3,7 @@ const { z } = require('zod');
 const prisma = require('../config/db');
 const authenticate = require('../middleware/auth');
 const requireRole = require('../middleware/requireRole');
-const { getTodayIstDate, isExpiringSoon, isMembershipActive } = require('../services/membership');
+const { getTodayIstDate, toUtcDateOnly, isExpiringSoon, isMembershipActive } = require('../services/membership');
 
 const router = express.Router();
 router.use(authenticate);
@@ -17,8 +17,10 @@ router.get('/memberships', requireRole('admin'), async (req, res, next) => {
     for (const member of members) {
       const membership = member.memberships[0];
       if (!membership) continue;
-      const item = { id: member.id, memberCode: member.memberCode, name: member.name, mobile: member.mobile, endDate: membership.endDate, receiptNo: membership.receiptNo };
-      if (isExpiringSoon(membership.endDate, today, 7)) expiring.push(item);
+      const remainingMs = toUtcDateOnly(membership.endDate).getTime() - today.getTime();
+      const daysRemaining = Math.max(0, Math.floor(remainingMs / 86400000) + 1);
+      const item = { id: member.id, memberCode: member.memberCode, name: member.name, mobile: member.mobile, endDate: membership.endDate, daysRemaining, receiptNo: membership.receiptNo };
+      if (isExpiringSoon(membership.endDate, today, 30)) expiring.push(item);
       else if (!isMembershipActive(membership.endDate, today)) expired.push(item);
     }
     return res.json({ expiring, expired, counts: { expiring: expiring.length, expired: expired.length } });

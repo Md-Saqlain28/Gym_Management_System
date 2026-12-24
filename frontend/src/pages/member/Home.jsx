@@ -94,6 +94,8 @@ export default function MemberHome() {
           <p>Loading...</p>
         ) : (
           <>
+            {membership && !membership.active && <div className="membership-notice is-expired" role="alert">Your membership expired on {formatIstDate(membership.endDate)}. Contact your trainer to renew.</div>}
+            {membership?.active && membership.daysRemaining <= 30 && <div className="membership-notice" role="status">Your membership expires in {membership.daysRemaining} day{membership.daysRemaining === 1 ? '' : 's'} on {formatIstDate(membership.endDate)}. Please contact your trainer to renew.</div>}
             <div className="card member-overview">
               <h2>Welcome, {profile?.member?.name || user?.name}</h2>
               <p style={{ color: 'var(--muted)', marginBottom: '0.75rem' }}>
