@@ -1,7 +1,7 @@
 const cron = require('node-cron');
 const nodemailer = require('nodemailer');
 const prisma = require('../config/db');
-const { getTodayIstDate, addDays, isExpiringSoon, isMembershipActive } = require('../services/membership');
+const { getTodayIstDate, addDays, isMembershipActive } = require('../services/membership');
 
 async function sendEmail({ to, subject, text }) {
   if (process.env.RESEND_API_KEY && (process.env.RESEND_FROM_EMAIL || process.env.INVITE_FROM_EMAIL)) {
@@ -29,8 +29,12 @@ async function runExpiryReminderJob(now = new Date()) {
     const membership = member.memberships[0];
     if (!membership) continue;
     const end = new Date(Date.UTC(membership.endDate.getUTCFullYear(), membership.endDate.getUTCMonth(), membership.endDate.getUTCDate()));
-    if (isExpiringSoon(end, today, 30)) reminders.push({ memberId: member.id, type: 'expiring', targetDate: end, name: member.name, memberCode: member.memberCode });
-    else if (!isMembershipActive(end, today) && end.getTime() === yesterday.getTime()) reminders.push({ memberId: member.id, type: 'expired', targetDate: end, name: member.name, memberCode: member.memberCode });
+    if (isMembershipActive(end, today)) {
+      const daysRemaining = Math.floor((end.getTime() - today.getTime()) / 86400000) + 1;
+      const thresholds = [30, 15, 7, 1];
+      const threshold = thresholds.find((days, index) => daysRemaining <= days && daysRemaining > (thresholds[index + 1] || 0));
+      if (threshold) reminders.push({ memberId: member.id, type: `expiring_${threshold}d`, targetDate: end, name: member.name, memberCode: member.memberCode });
+    } else if (end.getTime() === yesterday.getTime()) reminders.push({ memberId: member.id, type: 'expired', targetDate: end, name: member.name, memberCode: member.memberCode });
   }
   const created = reminders.length ? await prisma.notification.createMany({
     data: reminders.map(({ memberId, type, targetDate }) => ({ memberId, type, targetDate, channel: 'dashboard', status: 'pending' })),
@@ -44,8 +48,10 @@ async function runExpiryReminderJob(now = new Date()) {
   const mailSentIds = [];
   for (const row of rows.filter((item) => item.member.email)) {
     try {
+      const threshold = row.type.match(/^expiring_(\d+)d$/)?.[1];
+      const statusText = threshold ? `expires in ${threshold} day${threshold === '1' ? '' : 's'}` : 'expired';
       await sendEmail({ to: row.member.email, subject: 'IronLog membership reminder',
-        text: `Hi ${row.member.name}, your membership ${row.type === 'expiring' ? 'expires' : 'expired'} on ${row.targetDate.toISOString().slice(0, 10)}. Please contact the trainer to renew.` });
+        text: `Hi ${row.member.name}, your membership ${statusText} (on ${row.targetDate.toISOString().slice(0, 10)}). Please contact the trainer to renew.` });
       mailSentIds.push(row.id);
     } catch (error) { console.error('Member reminder email failed:', error.message); }
   }
