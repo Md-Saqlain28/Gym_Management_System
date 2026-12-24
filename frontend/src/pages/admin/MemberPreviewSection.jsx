@@ -1,4 +1,4 @@
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { APP_NAME } from '../../config/app';
 
 const details = {
@@ -23,6 +23,9 @@ const visitDays = [12, 10, 9, 6, 5, 3, 2];
 
 export default function MemberPreviewSection() {
   const { section } = useParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const scanAction = location.state?.action === 'check-out' ? 'check-out' : 'check-in';
   const page = details[section];
   if (!page) return <main className="member-preview-detail"><Link to="/owner/member-preview">Return to member preview</Link></main>;
 
@@ -58,7 +61,7 @@ export default function MemberPreviewSection() {
 
       {section === 'scanner' && <section className="member-preview-card scanner-detail-card">
         <div className="scanner-detail-icon" aria-hidden="true">▦</div>
-        <div><p className="panel-eyebrow">HOW CHECK-IN WORKS</p><h2>Scan the QR at the gym entrance</h2><p>Sign in to a member account, open the scanner, and point the camera at the QR displayed by the gym. The code refreshes regularly to protect check-ins.</p><div className="scanner-detail-actions"><Link className="preview-detail-primary" to="/member/login">Go to member sign in</Link><Link className="preview-detail-secondary" to="/owner/member-preview">Return to preview dashboard</Link></div><p className="preview-sample-note">This owner preview uses sample data and does not open the camera or record attendance.</p></div>
+        <div><p className="panel-eyebrow">QUICK CHECK-IN</p><h2>Scan the QR code to {scanAction}</h2><p>Point the member scanner at the rotating entrance QR displayed by the gym. A successful scan will {scanAction === 'check-in' ? 'check the member in' : 'check the member out'}.</p><div className="scanner-detail-actions"><button className="preview-detail-primary" type="button" onClick={() => navigate('/owner/member-preview', { state: { checkedIn: scanAction === 'check-in' } })}>Simulate QR scan to {scanAction}</button><Link className="preview-detail-secondary" to="/owner/member-preview">Cancel and return</Link></div><p className="preview-sample-note">This owner preview uses sample data; the button simulates a successful scan and does not record attendance.</p></div>
       </section>}
     </main>
   </div>;
