@@ -13,6 +13,7 @@ export default function OwnerConsole() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [inviteLink, setInviteLink] = useState('');
 
   const load = async () => {
     setError('');
@@ -35,13 +36,24 @@ export default function OwnerConsole() {
     finally { setBusy(false); }
   };
 
-  const submitInvite = async (event) => {
-    event.preventDefault(); setBusy(true); setError(''); setMessage('');
+  const createInvite = async (delivery) => {
+    setBusy(true); setError(''); setMessage('');
     try {
-      await ownerApi.inviteTrainer(invite);
-      setInvite(emptyInvite); setMessage('Invitation created and sent.'); await load();
+      const response = await ownerApi.inviteTrainer({ ...invite, delivery });
+      setInvite(emptyInvite);
+      if (delivery === 'manual') {
+        setInviteLink(response.data.inviteUrl);
+        setMessage('One-time invitation link created. It expires in 24 hours; share it privately.');
+      } else { setInviteLink(''); setMessage('Invitation created and sent.'); }
+      await load();
     } catch (err) { setError(err.response?.data?.error || 'Could not invite trainer'); }
     finally { setBusy(false); }
+  };
+
+  const submitInvite = (event) => { event.preventDefault(); createInvite('email'); };
+  const copyInviteLink = async () => {
+    try { await navigator.clipboard.writeText(inviteLink); setMessage('Invite link copied. Share it privately before it expires.'); }
+    catch { setError('Could not copy the link. Select and copy it from the field below.'); }
   };
 
   return <div><AdminNav /><main className="container owner-console">
@@ -54,8 +66,10 @@ export default function OwnerConsole() {
         <label>Name<input className="input" required maxLength="100" value={invite.name} onChange={(e) => setInvite({ ...invite, name: e.target.value })} /></label>
         <label>Email<input className="input" type="email" required value={invite.email} onChange={(e) => setInvite({ ...invite, email: e.target.value })} /></label>
         <label>Mobile<input className="input" required value={invite.mobile} onChange={(e) => setInvite({ ...invite, mobile: e.target.value })} /></label>
-        <button className="btn btn-primary" disabled={busy}>Send invite</button>
+        <button className="btn btn-primary" disabled={busy}>Send invite by email</button>
+        <button className="btn btn-secondary" type="button" disabled={busy} onClick={() => createInvite('manual')}>Create one-time invite link</button>
       </form>
+      {inviteLink && <div className="manual-invite-link" role="status"><label htmlFor="manual-invite-url">Share this link privately. It expires in 24 hours and can be used once.</label><div><input id="manual-invite-url" className="input" value={inviteLink} readOnly onFocus={(event) => event.currentTarget.select()} /><button className="btn btn-secondary" type="button" onClick={copyInviteLink}>Copy link</button></div></div>}
     </section>
     <section className="card"><h2>Trainers</h2>
       {trainers.length === 0 ? <p>No trainers yet.</p> : <div className="table-scroll"><table><thead><tr><th>Name</th><th>Email</th><th>Status</th><th>Last login</th><th>Sessions</th><th>Actions</th></tr></thead>

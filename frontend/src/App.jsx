@@ -35,8 +35,8 @@ export default function App() {
           <Route path="/trainer/activate/:token" element={<TrainerActivation />} />
           <Route path="/owner/change-password" element={<ProtectedRoute role="owner"><OwnerPasswordChange /></ProtectedRoute>} />
           <Route path="/owner" element={<ProtectedRoute role="owner"><OwnerConsole /></ProtectedRoute>} />
-          <Route path="/owner/member-preview" element={<ProtectedRoute role="owner"><MemberDashboardPreview /></ProtectedRoute>} />
-          <Route path="/owner/member-preview/:section" element={<ProtectedRoute role="owner"><MemberPreviewSection /></ProtectedRoute>} />
+          <Route path="/owner/member-preview" element={<ProtectedRoute role="admin"><MemberDashboardPreview /></ProtectedRoute>} />
+          <Route path="/owner/member-preview/:section" element={<ProtectedRoute role="admin"><MemberPreviewSection /></ProtectedRoute>} />
           <Route
             path="/admin/dashboard"
             element={

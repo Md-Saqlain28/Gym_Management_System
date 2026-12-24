@@ -21,7 +21,7 @@ export function AdminNav() {
       <div className="admin-nav-links">
         {links.map(([label, to, icon]) => <NavLink key={to} to={to} end={to === '/admin/dashboard'} className={({ isActive }) => `admin-nav-link${isActive ? ' is-active' : ''}`}><span aria-hidden="true">{icon}</span>{label}</NavLink>)}
         <Link to="/admin/members/new" className="admin-nav-add"><span aria-hidden="true">＋</span> Add member</Link>
-        {user?.role === 'owner' && <><NavLink to="/owner" className={({ isActive }) => `admin-nav-link owner-nav-link${isActive ? ' is-active' : ''}`}><span aria-hidden="true">◇</span> Owner console</NavLink><NavLink to="/owner/member-preview" className={({ isActive }) => `admin-nav-link owner-nav-link${isActive ? ' is-active' : ''}`}><span aria-hidden="true">◉</span> Member preview</NavLink></>}
+        {user?.role === 'owner' && <NavLink to="/owner" className={({ isActive }) => `admin-nav-link owner-nav-link${isActive ? ' is-active' : ''}`}><span aria-hidden="true">◇</span> Owner console</NavLink>}
       </div>
       <div className="admin-nav-profile">
         <button className="admin-profile-trigger" type="button" aria-expanded={accountOpen} aria-controls="admin-account-menu" onClick={() => setAccountOpen((open) => !open)}>
@@ -32,6 +32,7 @@ export function AdminNav() {
         {accountOpen && <div className="admin-profile-menu" id="admin-account-menu">
           <div className="account-menu-identity"><b>{displayName}</b><span>{user?.email || 'Signed-in staff account'}</span><small>{user?.role || 'admin'}</small></div>
           {user?.role === 'owner' && <Link to="/owner" onClick={() => setAccountOpen(false)}>Owner console <span aria-hidden="true">→</span></Link>}
+          <Link to="/owner/member-preview" onClick={() => setAccountOpen(false)}>Member dashboard preview <span aria-hidden="true">→</span></Link>
           <button type="button" onClick={logout}>Log out</button>
         </div>}
       </div>

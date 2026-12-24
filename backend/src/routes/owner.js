@@ -149,6 +149,8 @@ function validatePassword(password, email) {
 router.post('/trainers', authenticate, requireRole(OWNER_ROLE), async (req, res, next) => {
   try {
     const { name, email, mobile } = req.body || {};
+    const delivery = req.body?.delivery || 'email';
+    if (!['email', 'manual'].includes(delivery)) return res.status(400).json({ error: 'Invalid invitation delivery method' });
     if (typeof name !== 'string' || !name.trim() || name.trim().length > 100 ||
         typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
         typeof mobile !== 'string' || !/^\+?[0-9 ()-]{7,20}$/.test(mobile.trim())) {
@@ -167,7 +169,7 @@ router.post('/trainers', authenticate, requireRole(OWNER_ROLE), async (req, res,
     });
     const base = (process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/$/, '');
     const inviteUrl = `${base}/trainer/activate/${encodeURIComponent(token)}`;
-    if (process.env.NODE_ENV === 'production') {
+    if (delivery === 'email' && process.env.NODE_ENV === 'production') {
       if (!process.env.RESEND_API_KEY || !process.env.INVITE_FROM_EMAIL) {
         await prisma.adminInvite.deleteMany({ where: { adminId: admin.id } });
         await prisma.admin.delete({ where: { id: admin.id } });
@@ -185,10 +187,14 @@ router.post('/trainers', authenticate, requireRole(OWNER_ROLE), async (req, res,
         await prisma.admin.delete({ where: { id: admin.id } });
         return res.status(502).json({ error: 'Could not send the trainer invitation' });
       }
-    } else {
+    } else if (delivery === 'email') {
       console.info(`IronLog trainer invite for ${normalizedEmail}: ${inviteUrl}`);
     }
-    return res.status(201).json({ id: admin.id, name: admin.fullName, email: admin.email, status: 'pending', expiresAt: new Date(Date.now() + INVITE_TTL_MS) });
+    return res.status(201).json({
+      id: admin.id, name: admin.fullName, email: admin.email, status: 'pending',
+      expiresAt: new Date(Date.now() + INVITE_TTL_MS),
+      ...(delivery === 'manual' ? { inviteUrl } : {}),
+    });
   } catch (err) { return next(err); }
 });
 
