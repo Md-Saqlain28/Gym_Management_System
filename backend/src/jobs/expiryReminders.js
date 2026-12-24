@@ -10,13 +10,15 @@ async function sendEmail({ to, subject, text }) {
       body: JSON.stringify({ from: process.env.RESEND_FROM_EMAIL || process.env.INVITE_FROM_EMAIL, to: [to], subject, text }),
     });
     if (!response.ok) throw new Error(`Resend email failed (${response.status})`);
-    return;
+    return true;
   }
   if (process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) {
     const transport = nodemailer.createTransport({ host: process.env.SMTP_HOST, port: Number(process.env.SMTP_PORT) || 587,
       secure: process.env.SMTP_SECURE === 'true', auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } });
     await transport.sendMail({ from: process.env.SMTP_FROM || process.env.SMTP_USER, to, subject, text });
+    return true;
   }
+  return false;
 }
 
 async function runExpiryReminderJob(now = new Date()) {
@@ -37,12 +39,12 @@ async function runExpiryReminderJob(now = new Date()) {
     } else if (end.getTime() === yesterday.getTime()) reminders.push({ memberId: member.id, type: 'expired', targetDate: end, name: member.name, memberCode: member.memberCode });
   }
   const created = reminders.length ? await prisma.notification.createMany({
-    data: reminders.map(({ memberId, type, targetDate }) => ({ memberId, type, targetDate, channel: 'dashboard', status: 'pending' })),
+    data: reminders.map(({ memberId, type, targetDate }) => ({ memberId, type, targetDate, channel: 'dashboard', status: 'pending', createdAt: now })),
     skipDuplicates: true,
   }) : { count: 0 };
 
   const rows = reminders.length ? await prisma.notification.findMany({ where: {
-    status: 'pending', OR: reminders.map(({ memberId, type, targetDate }) => ({ memberId, type, targetDate })),
+    status: 'pending', createdAt: now, OR: reminders.map(({ memberId, type, targetDate }) => ({ memberId, type, targetDate })),
   }, include: { member: { select: { name: true, memberCode: true, email: true } } } }) : [];
   let emailed = false;
   const mailSentIds = [];
@@ -50,9 +52,9 @@ async function runExpiryReminderJob(now = new Date()) {
     try {
       const threshold = row.type.match(/^expiring_(\d+)d$/)?.[1];
       const statusText = threshold ? `expires in ${threshold} day${threshold === '1' ? '' : 's'}` : 'expired';
-      await sendEmail({ to: row.member.email, subject: 'IronLog membership reminder',
+      const sent = await sendEmail({ to: row.member.email, subject: threshold ? `IronLog membership expires in ${threshold} day${threshold === '1' ? '' : 's'}` : 'IronLog membership expired',
         text: `Hi ${row.member.name}, your membership ${statusText} (on ${row.targetDate.toISOString().slice(0, 10)}). Please contact the trainer to renew.` });
-      mailSentIds.push(row.id);
+      if (sent) mailSentIds.push(row.id);
     } catch (error) { console.error('Member reminder email failed:', error.message); }
   }
   if (mailSentIds.length) await prisma.notification.updateMany({ where: { id: { in: mailSentIds } }, data: { channel: 'dashboard,email', status: 'sent' } });
@@ -60,9 +62,11 @@ async function runExpiryReminderJob(now = new Date()) {
   if (process.env.OWNER_ALERT_EMAIL && ownerRows.length) {
     const list = ownerRows.map((row) => `${row.member.name} (${row.member.memberCode}): ${row.type} on ${row.targetDate.toISOString().slice(0, 10)}`).join('\n');
     try {
-      await sendEmail({ to: process.env.OWNER_ALERT_EMAIL, subject: `IronLog membership alerts (${ownerRows.length})`, text: list });
-      await prisma.notification.updateMany({ where: { id: { in: ownerRows.map((row) => row.id) } }, data: { channel: 'dashboard,email', status: 'sent' } });
-      emailed = true;
+      const sent = await sendEmail({ to: process.env.OWNER_ALERT_EMAIL, subject: `IronLog membership alerts (${ownerRows.length})`, text: list });
+      if (sent) {
+        await prisma.notification.updateMany({ where: { id: { in: ownerRows.map((row) => row.id) } }, data: { channel: 'dashboard,email', status: 'sent' } });
+        emailed = true;
+      }
     } catch (error) { console.error('Owner alert email failed:', error.message); }
   }
   return { created: created.count, expiredLinks: expiredLinks.count, emailed };
