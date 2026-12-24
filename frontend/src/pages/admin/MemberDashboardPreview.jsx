@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { APP_NAME } from '../../config/app';
 
 const sampleVisits = new Set([2, 3, 5, 6, 9, 10, 12, 14, 15, 18, 19, 22, 24, 26, 27, 29]);
 
 export default function MemberDashboardPreview() {
-  const [isCheckedIn, setIsCheckedIn] = useState(true);
-  const [visitMessage, setVisitMessage] = useState('Checked in at 08:42 AM');
+  const location = useLocation();
+  const isCheckedIn = Boolean(location.state?.checkedIn);
   const [menuOpen, setMenuOpen] = useState(false);
   const today = new Date();
   const monthTitle = today.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
@@ -20,7 +20,7 @@ export default function MemberDashboardPreview() {
       <section className="member-preview-summary">
         <article id="preview-membership" className="member-preview-card membership-card"><div className="member-preview-card-heading"><div><p className="panel-eyebrow">MEMBERSHIP</p><h2>Monthly strength</h2></div><span className="member-status-pill"><i /> ACTIVE</span></div><div className="membership-days"><strong>18</strong><span>days<br />remaining</span></div><div className="membership-progress"><span style={{ width: '60%' }} /></div><div className="membership-dates"><span>Started <b>1 Dec 2026</b></span><span>Renews <b>31 Dec 2026</b></span></div><Link className="preview-card-link" to="/owner/member-preview/membership">View plan details</Link></article>
         <article className="member-preview-card streak-preview-card"><p className="panel-eyebrow">SHOWING UP PAYS OFF</p><div className="streak-preview-number">🔥 7 <span>day streak</span></div><p>You’re building a great habit. Keep the momentum going.</p><div className="streak-week">{['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((day, index) => <span className={index < 5 ? 'is-visited' : ''} key={`${day}-${index}`}><i>{index < 5 ? '✓' : '·'}</i>{day}</span>)}</div><Link className="preview-card-link" to="/owner/member-preview/attendance">View attendance</Link></article>
-        <article className="member-preview-card member-visit-card"><p className="panel-eyebrow">TODAY’S VISIT</p><div className="visit-preview-clock">{isCheckedIn ? '08:42' : '—'} <span>{isCheckedIn ? 'AM' : ''}</span></div><p>{isCheckedIn ? 'You’re currently checked in' : 'No active visit right now'}</p><button className={`preview-visit-action${isCheckedIn ? ' is-checked-in' : ''}`} type="button" onClick={() => { setIsCheckedIn((checkedIn) => !checkedIn); setVisitMessage(isCheckedIn ? 'Checked out just now' : 'Checked in just now'); }}>{isCheckedIn ? '✓ Check out' : '＋ Check in'}</button><small role="status">{visitMessage} · Demo only</small><Link className="preview-scan-action" to="/owner/member-preview/scanner">Scan entrance QR</Link></article>
+        <article className="member-preview-card member-visit-card"><p className="panel-eyebrow">TODAY’S VISIT</p><div className="visit-preview-clock">{isCheckedIn ? '08:42' : '—'} <span>{isCheckedIn ? 'AM' : ''}</span></div><p>{isCheckedIn ? 'You’re currently checked in' : 'No active visit right now'}</p><Link className={`preview-visit-action${isCheckedIn ? ' is-checked-in' : ''}`} to="/owner/member-preview/scanner" state={{ action: isCheckedIn ? 'check-out' : 'check-in' }}>{isCheckedIn ? '✓ Check out' : '＋ Check in'}</Link><small role="status">{isCheckedIn ? 'Checked in at 08:42 AM' : 'Scan the entrance QR to record your visit'} · Demo only</small></article>
       </section>
 
       <section className="member-preview-lower">
