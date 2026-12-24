@@ -36,7 +36,7 @@ export default function MemberPreviewSection() {
   if (!pageContent) return <main className="member-preview-detail"><Link to="/owner/member-preview">Return to member preview</Link></main>;
 
   return <div className="member-preview-shell">
-    <div className="preview-ribbon"><span>INTERACTIVE PREVIEW</span><p>Sample data only. Changes here are temporary and won’t affect member records.</p><Link to="/admin/dashboard">Back to admin dashboard</Link></div>
+    <div className="preview-ribbon"><span>INTERACTIVE PREVIEW</span><p>Sample data only. Changes here are temporary and won’t affect member records.</p><Link to="/admin/dashboard">Exit preview</Link></div>
     <nav className="member-preview-nav">
       <Link to="/owner/member-preview" className="preview-brand"><span className="admin-brand-mark">I</span>{APP_NAME}<small> MEMBER</small></Link>
       <div className="preview-section-nav" aria-label="Member preview sections">
