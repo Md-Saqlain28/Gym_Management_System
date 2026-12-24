@@ -27,7 +27,13 @@ export default function MemberPreviewSection() {
   const navigate = useNavigate();
   const scanAction = location.state?.action === 'check-out' ? 'check-out' : 'check-in';
   const page = details[section];
-  if (!page) return <main className="member-preview-detail"><Link to="/owner/member-preview">Return to member preview</Link></main>;
+  const pageContent = section === 'scanner' ? {
+    ...page,
+    eyebrow: scanAction === 'check-out' ? 'VISIT CHECK-OUT' : 'VISIT CHECK-IN',
+    title: scanAction === 'check-out' ? 'Scan to check out' : 'Scan to check in',
+    description: scanAction === 'check-out' ? 'Scan the gym’s entrance QR to end your active visit.' : 'Scan the gym’s entrance QR to start your visit.',
+  } : page;
+  if (!pageContent) return <main className="member-preview-detail"><Link to="/owner/member-preview">Return to member preview</Link></main>;
 
   return <div className="member-preview-shell">
     <div className="preview-ribbon"><span>INTERACTIVE PREVIEW</span><p>Sample data only. Changes here are temporary and won’t affect member records.</p><Link to="/admin/dashboard">Back to admin dashboard</Link></div>
@@ -42,7 +48,7 @@ export default function MemberPreviewSection() {
     </nav>
     <main className="member-preview-detail">
       <Link className="preview-back-link" to="/owner/member-preview"><span aria-hidden="true">←</span> Member dashboard</Link>
-      <header className="preview-detail-heading"><p className="panel-eyebrow">{page.eyebrow}</p><h1>{page.title}</h1><p>{page.description}</p></header>
+      <header className="preview-detail-heading"><p className="panel-eyebrow">{pageContent.eyebrow}</p><h1>{pageContent.title}</h1><p>{pageContent.description}</p></header>
 
       {section === 'membership' && <>
         <section className="member-preview-card detail-membership-card">
@@ -61,7 +67,7 @@ export default function MemberPreviewSection() {
 
       {section === 'scanner' && <section className="member-preview-card scanner-detail-card">
         <div className="scanner-detail-icon" aria-hidden="true">▦</div>
-        <div><p className="panel-eyebrow">QUICK CHECK-IN</p><h2>Scan the QR code to {scanAction}</h2><p>Point the member scanner at the rotating entrance QR displayed by the gym. A successful scan will {scanAction === 'check-in' ? 'check the member in' : 'check the member out'}.</p><div className="scanner-detail-actions"><button className="preview-detail-primary" type="button" onClick={() => navigate('/owner/member-preview', { state: { checkedIn: scanAction === 'check-in' } })}>Simulate QR scan to {scanAction}</button><Link className="preview-detail-secondary" to="/owner/member-preview">Cancel and return</Link></div><p className="preview-sample-note">This owner preview uses sample data; the button simulates a successful scan and does not record attendance.</p></div>
+        <div><p className="panel-eyebrow">{scanAction === 'check-out' ? 'CHECK-OUT' : 'CHECK-IN'}</p><h2>Scan the QR code to {scanAction === 'check-out' ? 'check out' : 'check in'}</h2><p>{scanAction === 'check-out' ? 'Point the member scanner at the rotating entrance QR to end the active visit.' : 'Point the member scanner at the rotating entrance QR to start the visit.'}</p><div className="scanner-detail-actions"><button className="preview-detail-primary" type="button" onClick={() => navigate('/owner/member-preview', { state: { checkedIn: scanAction === 'check-in' } })}>Simulate QR scan to {scanAction === 'check-out' ? 'check out' : 'check in'}</button><Link className="preview-detail-secondary" to="/owner/member-preview">Cancel and return</Link></div><p className="preview-sample-note">This owner preview uses sample data; the button simulates a successful scan and does not record attendance.</p></div>
       </section>}
     </main>
   </div>;
