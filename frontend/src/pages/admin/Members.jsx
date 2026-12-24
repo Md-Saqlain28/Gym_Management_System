@@ -66,7 +66,7 @@ export default function Members() {
           >
             <option value="">All statuses</option>
             <option value="active">Active</option>
-            <option value="expiring">Expiring (7d)</option>
+            <option value="expiring">Expiring (30d)</option>
             <option value="expired">Expired</option>
             <option value="pending-payment">Pending payment</option>
           </select>

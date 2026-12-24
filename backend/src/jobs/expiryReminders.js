@@ -29,7 +29,7 @@ async function runExpiryReminderJob(now = new Date()) {
     const membership = member.memberships[0];
     if (!membership) continue;
     const end = new Date(Date.UTC(membership.endDate.getUTCFullYear(), membership.endDate.getUTCMonth(), membership.endDate.getUTCDate()));
-    if (isExpiringSoon(end, today, 7)) reminders.push({ memberId: member.id, type: 'expiring', targetDate: end, name: member.name, memberCode: member.memberCode });
+    if (isExpiringSoon(end, today, 30)) reminders.push({ memberId: member.id, type: 'expiring', targetDate: end, name: member.name, memberCode: member.memberCode });
     else if (!isMembershipActive(end, today) && end.getTime() === yesterday.getTime()) reminders.push({ memberId: member.id, type: 'expired', targetDate: end, name: member.name, memberCode: member.memberCode });
   }
   const created = reminders.length ? await prisma.notification.createMany({

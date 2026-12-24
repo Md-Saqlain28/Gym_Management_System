@@ -37,7 +37,7 @@ router.post('/pending-payment', async (req, res, next) => {
 
 function getMemberStatus(latestMembership, todayIst, hasPendingPayment = false) {
   if (!latestMembership) return hasPendingPayment ? 'pending-payment' : 'expired';
-  if (isExpiringSoon(latestMembership.endDate, todayIst, 7)) return 'expiring';
+  if (isExpiringSoon(latestMembership.endDate, todayIst, 30)) return 'expiring';
   if (isMembershipActive(latestMembership.endDate, todayIst)) return 'active';
   if (hasPendingPayment) return 'pending-payment';
   return 'expired';

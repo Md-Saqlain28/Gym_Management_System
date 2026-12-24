@@ -435,4 +435,6 @@ body {
 .member-account-menu .account-menu-identity { display: grid; gap: .22rem; padding: .75rem; border-bottom: 1px solid var(--border-color); }
 .member-account-menu .account-menu-identity b { overflow: hidden; color: var(--text-primary); font-size: .82rem; text-overflow: ellipsis; white-space: nowrap; }
 .member-account-menu .account-menu-identity span { overflow: hidden; color: var(--text-secondary); font-size: .68rem; text-overflow: ellipsis; white-space: nowrap; }
+.membership-notice { margin: 0 0 .9rem; padding: .9rem 1rem; border: 1px solid var(--border-color); border-left: 3px solid var(--text-primary); border-radius: 7px; background: var(--bg-surface); color: var(--text-primary); font-size: .84rem; }
+.membership-notice.is-expired { border-left-style: dashed; color: var(--text-secondary); }
 @media (max-width: 460px) { .member-account-copy { display: none; } }
