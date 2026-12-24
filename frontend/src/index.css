@@ -417,3 +417,22 @@ body {
 .owner-back-link { display: inline-flex; align-items: center; gap: .55rem; padding: .5rem .8rem; border: 1px solid var(--border-color); border-radius: 7px; background: var(--bg-surface); color: var(--text-primary); font-size: .78rem; font-weight: 700; text-decoration: none; transition: border-color .18s ease,transform .18s ease,color .18s ease; }
 .owner-back-arrow { width: 8px; height: 8px; border-bottom: 2px solid currentColor; border-left: 2px solid currentColor; transform: rotate(45deg); }
 .owner-back-link:hover { transform: translateX(-2px); border-color: var(--title-highlight); color: var(--title-highlight); }
+
+/* Member account menu, using the production monochrome theme. */
+.member-app-shell { min-height: 100vh; background: var(--bg-page); }
+.member-app-shell .nav { position: sticky; top: 0; z-index: 10; }
+.member-account-area { position: relative; }
+.member-account-trigger { display: inline-flex; align-items: center; gap: .55rem; padding: .3rem .45rem; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--text-primary); cursor: pointer; font: inherit; text-align: left; }
+.member-account-trigger:hover, .member-account-trigger[aria-expanded='true'] { border-color: var(--border-color); background: var(--bg-surface); }
+.member-account-avatar { display: grid; width: 34px; height: 34px; flex: 0 0 auto; place-items: center; border: 1px solid var(--border-color); border-radius: 50%; background: var(--bg-surface); color: var(--text-primary); font-size: .8rem; font-weight: 750; }
+.member-account-copy { display: grid; max-width: 150px; gap: .12rem; }
+.member-account-copy b { overflow: hidden; font-size: .74rem; text-overflow: ellipsis; white-space: nowrap; }
+.member-account-copy small, .member-account-chevron { color: var(--text-secondary); font-size: .65rem; }
+.member-account-menu { position: absolute; z-index: 50; top: calc(100% + .55rem); right: 0; display: grid; width: min(290px,calc(100vw - 2rem)); padding: .45rem; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-surface); box-shadow: 0 18px 45px rgba(0,0,0,.28); }
+.member-account-menu > a, .member-account-menu > button { display: flex; width: 100%; align-items: center; gap: .5rem; padding: .65rem .75rem; border: 0; border-radius: 5px; background: transparent; color: var(--text-primary); font: inherit; font-size: .73rem; text-align: left; text-decoration: none; cursor: pointer; }
+.member-account-menu > a:hover, .member-account-menu > button:hover { background: color-mix(in srgb,var(--text-primary) 8%,transparent); }
+.member-account-menu > button { margin-top: .25rem; border-top: 1px solid var(--border-color); color: var(--text-secondary); }
+.member-account-menu .account-menu-identity { display: grid; gap: .22rem; padding: .75rem; border-bottom: 1px solid var(--border-color); }
+.member-account-menu .account-menu-identity b { overflow: hidden; color: var(--text-primary); font-size: .82rem; text-overflow: ellipsis; white-space: nowrap; }
+.member-account-menu .account-menu-identity span { overflow: hidden; color: var(--text-secondary); font-size: .68rem; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 460px) { .member-account-copy { display: none; } }
